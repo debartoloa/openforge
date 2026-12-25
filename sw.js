@@ -4,14 +4,14 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const CACHE_NAME = 'openforge-v0.4.1';
+const CACHE_NAME = 'openforge-v0.4.2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.4.1',
-  './app.js?v=0.4.1',
-  './threeMF.js?v=0.4.1',
-  './worker.js?v=0.4.1',
+  './style.css?v=0.4.2',
+  './app.js?v=0.4.2',
+  './threeMF.js?v=0.4.2',
+  './worker.js?v=0.4.2',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

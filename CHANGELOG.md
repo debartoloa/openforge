@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.4.2] - 2026-12-25
+
+### Fixed
+- Ripristinato correttamente `position: sticky; top: 0; z-index: 100` su `.app-header` sostituendo `overflow-x: hidden` con `overflow-x: clip` su `html, body`, con sfondo semi-trasparente scuro + `backdrop-filter: blur(12px)` e bordo inferiore netto.
+
 ## [0.4.1] - 2026-12-25
 
 ### Changed
