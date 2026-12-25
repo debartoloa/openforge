@@ -1,0 +1,15 @@
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Log e temporanei
+*.log
+*.tmp
+
+# Output test CLI
+tests/output/
+
+# Segreti locali
+.env
+.env.local

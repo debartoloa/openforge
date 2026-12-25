@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseStl, build3mfXml } from '../threeMF.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const EXPECTED_VERSION = 'v0.2.0';
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    console.log(`PASS  ${name}`);
+    passed += 1;
+  } catch (err) {
+    console.error(`FAIL  ${name}\n      ${err.message}`);
+    failed += 1;
+  }
+}
+
+/**
+ * Costruisce un cubo STL (20 x 20 x 15 mm, 12 triangoli) sia in formato ASCII che Binary.
+ */
+function getBoxTriangles() {
+  const x0 = 0, x1 = 20;
+  const y0 = 0, y1 = 20;
+  const z0 = 0, z1 = 15;
+  return [
+    // bottom
+    [[x0,y0,z0],[x1,y1,z0],[x1,y0,z0]], [[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]],
+    // top
+    [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1]], [[x0,y0,z1],[x1,y1,z1],[x0,y1,z1]],
+    // front
+    [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1]], [[x0,y0,z0],[x1,y0,z1],[x0,y0,z1]],
+    // back
+    [[x0,y1,z0],[x1,y1,z1],[x1,y1,z0]], [[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]],
+    // left
+    [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], [[x0,y0,z0],[x0,y1,z1],[x0,y1,z0]],
+    // right
+    [[x1,y0,z0],[x1,y1,z1],[x1,y0,z1]], [[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]],
+  ];
+}
+
+function makeAsciiStl(tris) {
+  const lines = ['solid box'];
+  for (const [a, b, c] of tris) {
+    lines.push('  facet normal 0 0 0');
+    lines.push('    outer loop');
+    lines.push(`      vertex ${a[0]} ${a[1]} ${a[2]}`);
+    lines.push(`      vertex ${b[0]} ${b[1]} ${b[2]}`);
+    lines.push(`      vertex ${c[0]} ${c[1]} ${c[2]}`);
+    lines.push('    endloop');
+    lines.push('  endfacet');
+  }
+  lines.push('endsolid box');
+  return lines.join('\n');
+}
+
+function makeBinaryStl(tris) {
+  const buf = new ArrayBuffer(84 + tris.length * 50);
+  const view = new DataView(buf);
+  view.setUint32(80, tris.length, true);
+  let off = 84;
+  for (const [a, b, c] of tris) {
+    off += 12; // normal
+    for (const p of [a, b, c]) {
+      view.setFloat32(off, p[0], true);
+      view.setFloat32(off + 4, p[1], true);
+      view.setFloat32(off + 8, p[2], true);
+      off += 12;
+    }
+    off += 2; // attribute
+  }
+  return new Uint8Array(buf);
+}
+
+// 1. Controllo sintassi JS
+for (const file of ['app.js', 'worker.js', 'threeMF.js', 'sw.js']) {
+  test(`Sintassi valida: ${file}`, () => {
+    execFileSync(process.execPath, ['--check', path.join(ROOT, file)], { stdio: 'pipe' });
+  });
+}
+
+// 2. Integrità file PWA e icone PNG
+test('Presenza file principali PWA', () => {
+  for (const rel of [
+    'index.html',
+    'style.css',
+    'app.js',
+    'worker.js',
+    'threeMF.js',
+    'manifest.json',
+    'sw.js',
+    'README.md',
+    'CHANGELOG.md',
+    'THIRD_PARTY_LICENSES.md',
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `File mancante: ${rel}`);
+  }
+});
+
+test('manifest.json valido, percorsi relativi e nessuna icona SVG', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 4);
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, 'image/png', `Icona non PNG: ${icon.src}`);
+    assert.ok(!icon.src.toLowerCase().endsWith('.svg'), `SVG vietato nel manifest: ${icon.src}`);
+    assert.ok(['any', 'maskable'].includes(icon.purpose), `Purpose non valido: ${icon.purpose}`);
+  }
+});
+
+test('Icone PNG reali con header valido', () => {
+  const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const iconName of ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) {
+    const full = path.join(ROOT, 'assets', 'icons', iconName);
+    const data = fs.readFileSync(full);
+    assert.ok(data.length > 1000, `Icona troppo piccola: ${iconName}`);
+    assert.ok(data.subarray(0, 8).equals(pngSig), `Header PNG non valido: ${iconName}`);
+  }
+});
+
+test(`Allineamento versione ${EXPECTED_VERSION} e branding OpenForge`, () => {
+  const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  assert.ok(appJs.includes(`APP_VERSION = '${EXPECTED_VERSION}'`), 'APP_VERSION non allineata');
+  assert.ok(swJs.includes(`openforge-${EXPECTED_VERSION}`), 'CACHE_NAME non allineato');
+  assert.ok(html.includes(EXPECTED_VERSION), 'Versione non presente in index.html');
+  assert.ok(html.includes('OpenForge'), 'Titolo OpenForge mancante in index.html');
+  assert.equal(manifest.short_name, 'OpenForge', 'short_name non aggiornato');
+  assert.ok(html.includes('btn-download-3mf') && html.includes('btn-download-stl'), 'Pulsanti .3mf/.stl mancanti');
+  assert.ok(html.includes('data:image/png;base64,'), 'apple-touch-icon Base64 mancante in index.html');
+});
+
+// 3. Test unitari threeMF.js
+const boxTris = getBoxTriangles();
+
+test('parseStl: Binary STL 20x20x15 mm (8 vertici, 12 triangoli)', () => {
+  const mesh = parseStl(makeBinaryStl(boxTris));
+  assert.equal(mesh.vertexCount, 8);
+  assert.equal(mesh.triangleCount, 12);
+  assert.equal(mesh.sizeX, 20);
+  assert.equal(mesh.sizeY, 20);
+  assert.equal(mesh.sizeZ, 15);
+});
+
+test('parseStl: ASCII STL 20x20x15 mm (8 vertici, 12 triangoli)', () => {
+  const mesh = parseStl(makeAsciiStl(boxTris));
+  assert.equal(mesh.vertexCount, 8);
+  assert.equal(mesh.triangleCount, 12);
+  assert.equal(mesh.sizeX, 20);
+  assert.equal(mesh.sizeY, 20);
+  assert.equal(mesh.sizeZ, 15);
+});
+
+test('build3mfXml: genera 3 XML 3MF standard con escaping sicuro', () => {
+  const mesh = parseStl(makeBinaryStl(boxTris));
+  const { contentTypesXml, relsXml, modelXml } = build3mfXml(mesh, {
+    title: 'Cubo <Test> & "Demo"',
+    appName: `OpenForge ${EXPECTED_VERSION}`,
+  });
+
+  assert.ok(contentTypesXml.includes('3dmanufacturing-3dmodel+xml'));
+  assert.ok(relsXml.includes('Target="/3D/3dmodel.model"'));
+  assert.ok(modelXml.includes('unit="millimeter"'));
+  assert.ok(modelXml.includes('Cubo &lt;Test&gt; &amp; &quot;Demo&quot;'));
+  assert.equal((modelXml.match(/<vertex /g) || []).length, 8);
+  assert.equal((modelXml.match(/<triangle /g) || []).length, 12);
+});
+
+test('parseStl: lancia errore chiaro su input vuoto', () => {
+  assert.throws(() => parseStl(new Uint8Array(0)), /vuoto/i);
+});
+
+console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);
+if (failed > 0) process.exit(1);

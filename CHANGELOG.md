@@ -1,0 +1,28 @@
+# Changelog
+
+Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
+
+## [0.2.0] - 2026-12-25
+
+### Changed
+- Progetto rinominato da **SCAD2MF** a **OpenForge** in UI (`index.html`), `manifest.json`, log (`app.js`), `sw.js` (`openforge-v0.2.0`), script di avvio e documentazione.
+
+### Added
+- Esportazione in **`.stl`** oltre a **`.3mf`** riutilizzando la stessa compilazione `openscad-wasm` (zero ricompilazioni) tramite i pulsanti dedicati **Scarica .3MF** e **Scarica .STL** con lo stesso nome file impostato dall'utente.
+- Riquadro **Dimensione .STL** nel Riepilogo Mesh.
+
+## [0.1.0] - 2026-12-25
+
+### Added
+- Prima release PWA zero-build-step (Vanilla HTML5, CSS3, ES6+ JS) pronta per GitHub Pages.
+- Editor OpenSCAD monospace con drag & drop, caricamento file `.scad`, supporto `Tab`, pulsanti `Esempio` e `Pulisci`.
+- Esempio precaricato `cubo_smussato_test.scad` (20 × 20 × 15 mm).
+- Motore di compilazione `openscad-wasm@0.0.4` isolato in Module Web Worker (`worker.js`) con nuova istanza pulita a ogni compilazione e zero flag `-D` nascosti.
+- Modulo ES6 `threeMF.js` per parsing STL (Binary e ASCII), deduplicazione vertici, bounding box `X × Y × Z` e impacchettamento archivio `.3mf` standard con `JSZip@3.10.1`.
+- Macchina a stati esplicita (FSM) con spinner, stati di attesa, pulsante export disabilitato durante loading/compilazione e banner di errore persistente con pulsante `Riprova`.
+- Pannello Console / Log per `stdout`, `stderr`, warning ed errori con copia e pulizia rapida.
+- Riepilogo mesh (dimensioni in mm, triangoli, vertici, dimensione `.3mf`, tempo di compilazione).
+- Icone PWA PNG reali (`192×192`, `512×512`, `180×180` inline Base64), `manifest.json` relativo, `sw.js` Network-First e flusso in-app `Installa App`.
+- Script di avvio locale `start.bat` e `start.sh`.
+- Suite di test CLI automatici in `tests/` (`test_suite.mjs`, `run_all.sh`).
+- Documentazione `README.md` e `THIRD_PARTY_LICENSES.md`.

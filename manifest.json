@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "OpenForge — OpenSCAD to 3MF & STL",
+  "short_name": "OpenForge",
+  "description": "Convertitore lato client OpenSCAD (.scad) in file .3mf e .stl pronti per la stampa 3D, zero override nascosti.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "dir": "ltr",
+  "lang": "it",
+  "categories": ["utilities", "productivity", "graphics"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,646 @@
+/**
+ * OpenForge — Controller principale (Vanilla ES6+ Module, Zero Build Step)
+ * Architettura FSM esplicita + Web Worker OpenSCAD WASM + Export .3MF / .STL lato client.
+ */
+
+import { create3mfBlob } from './threeMF.js?v=0.2.0';
+
+export const APP_VERSION = 'v0.2.0';
+const COMPILE_TIMEOUT_MS = 90000;
+
+const EXAMPLE_SCAD = `// Esempio OpenForge v0.2.0 — Cubo smussato 20 x 20 x 15 mm
+// Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
+
+larghezza = 20;
+profondita = 20;
+altezza = 15;
+raggio_smusso = 2.5;
+$fn = 28;
+
+module cubo_smussato(x, y, z, r) {
+  dx = x / 2 - r;
+  dy = y / 2 - r;
+  dz = z / 2 - r;
+
+  hull() {
+    for (sx = [-dx, dx], sy = [-dy, dy], sz = [-dz, dz]) {
+      translate([sx, sy, sz])
+        sphere(r = r);
+    }
+  }
+}
+
+translate([0, 0, altezza / 2])
+  cubo_smussato(larghezza, profondita, altezza, raggio_smusso);
+`;
+
+// Macchina a Stati Finiti (FSM) esplicita
+const AppState = Object.freeze({
+  BOOTING: 'BOOTING',
+  LOADING_WASM: 'LOADING_WASM',
+  READY: 'READY',
+  COMPILING: 'COMPILING',
+  PACKAGING_3MF: 'PACKAGING_3MF',
+  SUCCESS: 'SUCCESS',
+  ERROR: 'ERROR',
+});
+
+const STATE_LABELS = Object.freeze({
+  [AppState.BOOTING]: { pill: 'Avvio...', label: 'Inizializzazione interfaccia...', sub: 'Preparazione worker OpenSCAD.' },
+  [AppState.LOADING_WASM]: { pill: 'Caricamento WASM', label: 'Caricamento motore OpenSCAD WASM...', sub: 'Download iniziale dal CDN (potrebbe richiedere qualche secondo).' },
+  [AppState.READY]: { pill: 'Pronto', label: 'Motore OpenSCAD pronto', sub: 'Premi "Compila ed Esporta .3MF" per generare il file.' },
+  [AppState.COMPILING]: { pill: 'Compilazione...', label: 'Compilazione geometria in corso...', sub: 'Esecuzione in Web Worker (UI non bloccata).' },
+  [AppState.PACKAGING_3MF]: { pill: 'Generazione .3MF', label: 'Generazione archivio 3MF...', sub: 'Creazione XML standard e compressione ZIP.' },
+  [AppState.SUCCESS]: { pill: 'Completato', label: 'Modello pronto (.3MF e .STL)', sub: 'Puoi scaricare entrambi i formati senza ricompilare.' },
+  [AppState.ERROR]: { pill: 'Errore', label: 'Operazione interrotta', sub: 'Leggi il pannello errore e il log per i dettagli.' },
+});
+
+// Stato applicativo
+let currentState = AppState.BOOTING;
+let worker = null;
+let engineReady = false;
+let activeJobId = 0;
+let compileTimer = null;
+let lastCompiled = null; // { threeMfBlob, stlBlob }
+let deferredInstallPrompt = null;
+
+// Riferimenti DOM
+const el = {
+  versionBadge: document.getElementById('version-badge'),
+  footerVersion: document.getElementById('footer-version'),
+  statusPill: document.getElementById('status-pill'),
+  statusPillText: document.getElementById('status-pill-text'),
+  stateCard: document.getElementById('state-card'),
+  stateLabel: document.getElementById('state-label'),
+  stateSub: document.getElementById('state-sub'),
+
+  editor: document.getElementById('scad-editor'),
+  editorWrapper: document.getElementById('editor-wrapper'),
+  editorStats: document.getElementById('editor-stats'),
+  fileInput: document.getElementById('file-input'),
+  btnLoadFile: document.getElementById('btn-load-file'),
+  btnExample: document.getElementById('btn-example'),
+  btnClear: document.getElementById('btn-clear'),
+
+  outputName: document.getElementById('output-filename'),
+  btnExport: document.getElementById('btn-export'),
+  btnDownload3mf: document.getElementById('btn-download-3mf'),
+  btnDownloadStl: document.getElementById('btn-download-stl'),
+
+  errorBanner: document.getElementById('error-banner'),
+  errorTitle: document.getElementById('error-title'),
+  errorDetail: document.getElementById('error-detail'),
+  btnRetry: document.getElementById('btn-retry'),
+  btnDismissError: document.getElementById('btn-dismiss-error'),
+
+  metricDims: document.getElementById('metric-dims'),
+  metricTris: document.getElementById('metric-tris'),
+  metricVerts: document.getElementById('metric-verts'),
+  metricSize: document.getElementById('metric-size'),
+  metricStlSize: document.getElementById('metric-stl-size'),
+  metricTime: document.getElementById('metric-time'),
+
+  consoleOutput: document.getElementById('console-output'),
+  btnCopyLog: document.getElementById('btn-copy-log'),
+  btnClearLog: document.getElementById('btn-clear-log'),
+
+  btnInstall: document.getElementById('btn-install'),
+  installHint: document.getElementById('install-hint'),
+  installHintText: document.getElementById('install-hint-text'),
+  btnCloseHint: document.getElementById('btn-close-hint'),
+};
+
+/**
+ * Formatta l'ora corrente in HH:MM:SS per i log console.
+ */
+function timestampNow() {
+  return new Date().toLocaleTimeString('it-IT', { hour12: false });
+}
+
+/**
+ * Formatta byte in stringa leggibile (B / KB / MB).
+ */
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/**
+ * Ripulisce il nome file eliminando estensioni .scad/.3mf e caratteri non validi.
+ */
+function sanitizeFilename(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/\.(scad|3mf)$/i, '')
+    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned || 'modello_openforge';
+}
+
+/**
+ * Aggiunge una riga al pannello Console / Log.
+ */
+function appendLog(level, message) {
+  const row = document.createElement('div');
+  row.className = `log-line ${level}`;
+
+  const time = document.createElement('span');
+  time.className = 'log-time';
+  time.textContent = timestampNow();
+
+  const tag = document.createElement('span');
+  tag.className = 'log-tag';
+  tag.textContent = level.toUpperCase();
+
+  const text = document.createElement('span');
+  text.className = 'log-msg';
+  text.textContent = message;
+
+  row.append(time, tag, text);
+  el.consoleOutput.appendChild(row);
+  el.consoleOutput.scrollTop = el.consoleOutput.scrollHeight;
+}
+
+/**
+ * Mostra il banner di errore persistente.
+ */
+function showErrorBanner(title, details) {
+  el.errorTitle.textContent = title;
+  el.errorDetail.textContent = details || 'Verifica la Console / Log per ulteriori informazioni.';
+  el.errorBanner.classList.add('visible');
+}
+
+/**
+ * Nasconde il banner di errore.
+ */
+function hideErrorBanner() {
+  el.errorBanner.classList.remove('visible');
+}
+
+/**
+ * Aggiorna il contatore righe/caratteri dell'editor.
+ */
+function updateEditorStats() {
+  const text = el.editor.value;
+  const lines = text.length === 0 ? 0 : text.split('\n').length;
+  el.editorStats.textContent = `${lines} righe · ${text.length} caratteri`;
+}
+
+/**
+ * Transizione centralizzata della FSM con aggiornamento UI coerente.
+ */
+function transitionTo(nextState, info = {}) {
+  const prevState = currentState;
+  currentState = nextState;
+
+  const meta = STATE_LABELS[nextState] || STATE_LABELS[AppState.ERROR];
+  const isBusy =
+    nextState === AppState.BOOTING ||
+    nextState === AppState.LOADING_WASM ||
+    nextState === AppState.COMPILING ||
+    nextState === AppState.PACKAGING_3MF;
+
+  el.statusPill.dataset.state = nextState;
+  el.statusPillText.textContent = info.pill || meta.pill;
+
+  el.stateCard.dataset.state = nextState;
+  el.stateCard.dataset.busy = String(isBusy);
+  el.stateLabel.textContent = info.label || meta.label;
+  el.stateSub.textContent = info.sub || meta.sub;
+
+  // Pulsante export abilitato solo se motore pronto (o stato terminale non bloccante)
+  const canExport =
+    !isBusy &&
+    (engineReady || nextState === AppState.ERROR) &&
+    nextState !== AppState.LOADING_WASM;
+  el.btnExport.disabled = !canExport;
+  el.btnDownload3mf.disabled = !lastCompiled || isBusy;
+  el.btnDownloadStl.disabled = !lastCompiled || isBusy;
+
+  if (nextState === AppState.ERROR) {
+    showErrorBanner(info.errorTitle || 'Errore', info.errorDetails || '');
+  } else if (nextState === AppState.COMPILING || nextState === AppState.LOADING_WASM) {
+    hideErrorBanner();
+  }
+
+  console.debug(`[OpenForge FSM] ${prevState} -> ${nextState}`);
+}
+
+/**
+ * Inizializza (o riavvia) il Web Worker OpenSCAD WASM.
+ */
+function initWorker() {
+  if (compileTimer) {
+    clearTimeout(compileTimer);
+    compileTimer = null;
+  }
+
+  if (worker) {
+    worker.terminate();
+    worker = null;
+  }
+
+  engineReady = false;
+  transitionTo(AppState.LOADING_WASM);
+  appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
+
+  try {
+    worker = new Worker('./worker.js?v=0.2.0', { type: 'module' });
+  } catch (err) {
+    appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
+    transitionTo(AppState.ERROR, {
+      errorTitle: 'Web Worker non disponibile',
+      errorDetails: `${err.message}\nAssicurati di servire l'app tramite HTTP/HTTPS (non file://).`,
+    });
+    return;
+  }
+
+  worker.addEventListener('message', handleWorkerMessage);
+  worker.addEventListener('error', (errEvent) => {
+    clearCompileTimer();
+    const msg = errEvent.message || 'Errore imprevisto nel Web Worker.';
+    appendLog('error', `Worker error: ${msg}`);
+    transitionTo(AppState.ERROR, {
+      errorTitle: 'Errore critico del Web Worker',
+      errorDetails: msg,
+    });
+  });
+
+  worker.postMessage({ type: 'INIT' });
+}
+
+function clearCompileTimer() {
+  if (compileTimer) {
+    clearTimeout(compileTimer);
+    compileTimer = null;
+  }
+}
+
+/**
+ * Gestisce i messaggi provenienti dal Web Worker.
+ */
+async function handleWorkerMessage(event) {
+  const data = event.data || {};
+
+  if (data.type === 'STATUS') {
+    if (currentState === AppState.LOADING_WASM) {
+      el.stateLabel.textContent = data.message;
+    } else if (currentState === AppState.COMPILING) {
+      el.stateLabel.textContent = data.message;
+    }
+    return;
+  }
+
+  if (data.type === 'LOG') {
+    appendLog(data.level === 'stderr' ? 'stderr' : 'stdout', data.text);
+    return;
+  }
+
+  if (data.type === 'READY') {
+    engineReady = true;
+    appendLog('success', 'Motore OpenSCAD WASM pronto (zero override attivi).');
+    transitionTo(AppState.READY);
+    return;
+  }
+
+  if (data.type === 'ERROR') {
+    clearCompileTimer();
+    const title = data.message || 'Errore durante la compilazione OpenSCAD.';
+    appendLog('error', title);
+    if (data.details) {
+      appendLog('error', data.details);
+    }
+    // Se fallisce il caricamento WASM, il motore non è pronto; altrimenti resta pronto per ritentare
+    if (data.errorCode === 'WASM_LOAD_FAILED') {
+      engineReady = false;
+    }
+    transitionTo(AppState.ERROR, {
+      errorTitle: title,
+      errorDetails: data.details,
+    });
+    return;
+  }
+
+  if (data.type === 'COMPILED') {
+    clearCompileTimer();
+    if (data.jobId !== activeJobId) return;
+
+    const baseName = sanitizeFilename(el.outputName.value);
+    const out3mf = `${baseName}.3mf`;
+    const outStl = `${baseName}.stl`;
+    transitionTo(AppState.PACKAGING_3MF);
+    appendLog('info', `Mesh STL compilata in ${data.durationMs} ms. Generazione archivio ${out3mf}...`);
+
+    try {
+      const stlBlob = new Blob([data.stlBuffer], { type: 'model/stl' });
+      const { blob: threeMfBlob, stats } = await create3mfBlob(data.stlBuffer, {
+        title: baseName,
+        appName: `OpenForge ${APP_VERSION}`,
+      });
+
+      lastCompiled = { threeMfBlob, stlBlob };
+      updateMeshSummary(stats, stlBlob.size, data.durationMs);
+      triggerDownload(threeMfBlob, out3mf);
+
+      appendLog(
+        'success',
+        `Pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
+      );
+
+      transitionTo(AppState.SUCCESS, {
+        label: `Esportato: ${out3mf} (STL pronto)`,
+        sub: `Download ${out3mf} avviato. Usa "Scarica .STL" per ottenere anche ${outStl} senza ricompilare.`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      appendLog('error', `Errore creazione .3MF: ${msg}`);
+      transitionTo(AppState.ERROR, {
+        errorTitle: 'Errore nella generazione del file .3MF',
+        errorDetails: msg,
+      });
+    }
+  }
+}
+
+/**
+ * Aggiorna la card Riepilogo Mesh con le statistiche del modello esportato.
+ */
+function updateMeshSummary(stats, stlBytes, durationMs) {
+  el.metricDims.textContent = `${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm`;
+  el.metricTris.textContent = stats.triangleCount.toLocaleString('it-IT');
+  el.metricVerts.textContent = stats.vertexCount.toLocaleString('it-IT');
+  el.metricSize.textContent = formatBytes(stats.fileSizeBytes);
+  el.metricStlSize.textContent = formatBytes(stlBytes);
+  el.metricTime.textContent = `${(durationMs / 1000).toFixed(2)} s`;
+}
+
+/**
+ * Avvia il download di un Blob nel browser.
+ */
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/**
+ * Avvia la compilazione del codice .scad corrente.
+ */
+function startCompile() {
+  const code = el.editor.value;
+  if (!code || code.trim().length === 0) {
+    appendLog('error', 'Compilazione annullata: il codice .scad è vuoto.');
+    transitionTo(AppState.ERROR, {
+      errorTitle: 'Codice .scad vuoto',
+      errorDetails: 'Incolla codice OpenSCAD nell\'editor oppure carica un file .scad prima di esportare.',
+    });
+    return;
+  }
+
+  if (!engineReady || !worker) {
+    initWorker();
+    return;
+  }
+
+  activeJobId += 1;
+  const jobId = activeJobId;
+  transitionTo(AppState.COMPILING);
+  appendLog('info', `Avvio compilazione #${jobId} (${sanitizeFilename(el.outputName.value)}.3mf)...`);
+
+  compileTimer = setTimeout(() => {
+    appendLog('error', `Timeout compilazione superato (${COMPILE_TIMEOUT_MS / 1000}s). Riavvio worker consigliato.`);
+    initWorker();
+    transitionTo(AppState.ERROR, {
+      errorTitle: `Timeout compilazione (${COMPILE_TIMEOUT_MS / 1000}s)`,
+      errorDetails: 'La geometria richiede troppo tempo nel browser. Riduci $fn o semplifica le operazioni booleane e riprova.',
+    });
+  }, COMPILE_TIMEOUT_MS);
+
+  worker.postMessage({
+    type: 'COMPILE',
+    code,
+    jobId,
+  });
+}
+
+/**
+ * Carica un file .scad selezionato o trascinato nell'editor.
+ */
+async function loadScadFile(file) {
+  if (!file) return;
+  try {
+    const content = await file.text();
+    el.editor.value = content;
+    el.outputName.value = sanitizeFilename(file.name);
+    updateEditorStats();
+    hideErrorBanner();
+    appendLog('info', `Caricato file "${file.name}" (${formatBytes(file.size)}).`);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    appendLog('error', `Lettura file fallita: ${msg}`);
+    showErrorBanner('Impossibile leggere il file .scad', msg);
+  }
+}
+
+/**
+ * Registra il Service Worker con scope relativo (compatibile GitHub Pages).
+ */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (!window.isSecureContext) {
+    appendLog('info', 'Contesto non HTTPS/localhost: Service Worker offline disattivato.');
+    return;
+  }
+
+  navigator.serviceWorker
+    .register('./sw.js', { scope: './' })
+    .then((reg) => {
+      console.debug('[OpenForge] SW registrato:', reg.scope);
+    })
+    .catch((err) => {
+      console.warn('SW registration failed:', err);
+    });
+}
+
+/**
+ * Gestione installazione PWA in-app (beforeinstallprompt + fallback iOS/altri browser).
+ */
+function setupInstallFlow() {
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  if (isStandalone) {
+    el.btnInstall.style.display = 'none';
+    return;
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    el.btnInstall.style.display = 'none';
+    el.installHint.classList.remove('visible');
+    appendLog('success', 'OpenForge installata sul dispositivo.');
+  });
+
+  el.btnInstall.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      appendLog('info', `Esito installazione PWA: ${outcome}`);
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    const ua = navigator.userAgent.toLowerCase();
+    const isIos = /iphone|ipad|ipod/.test(ua);
+    el.installHintText.textContent = isIos
+      ? 'Per installare su iOS: apri in Safari, tocca Condividi → "Aggiungi alla schermata Home".'
+      : 'Usa il menu del browser (⋮ → "Installa app" o "Aggiungi alla schermata Home", fuori dalla modalità incognito).';
+    el.installHint.classList.add('visible');
+  });
+
+  el.btnCloseHint.addEventListener('click', () => {
+    el.installHint.classList.remove('visible');
+  });
+}
+
+/**
+ * Collega tutti gli eventi dell'interfaccia.
+ */
+function bindEvents() {
+  el.editor.addEventListener('input', updateEditorStats);
+
+  // Supporto tasto Tab dentro la textarea
+  el.editor.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const start = el.editor.selectionStart;
+      const end = el.editor.selectionEnd;
+      el.editor.value = `${el.editor.value.slice(0, start)}  ${el.editor.value.slice(end)}`;
+      el.editor.selectionStart = el.editor.selectionEnd = start + 2;
+      updateEditorStats();
+    }
+  });
+
+  // Caricamento file da pulsante
+  el.btnLoadFile.addEventListener('click', () => el.fileInput.click());
+  el.fileInput.addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    loadScadFile(file);
+    el.fileInput.value = '';
+  });
+
+  // Drag & Drop sull'editor
+  ['dragenter', 'dragover'].forEach((evtName) => {
+    el.editorWrapper.addEventListener(evtName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      el.editorWrapper.classList.add('drag-over');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((evtName) => {
+    el.editorWrapper.addEventListener(evtName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      el.editorWrapper.classList.remove('drag-over');
+    });
+  });
+
+  el.editorWrapper.addEventListener('drop', (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (file) loadScadFile(file);
+  });
+
+  // Esempio & Pulisci
+  el.btnExample.addEventListener('click', () => {
+    el.editor.value = EXAMPLE_SCAD;
+    el.outputName.value = 'cubo_smussato_test';
+    updateEditorStats();
+    hideErrorBanner();
+    appendLog('info', 'Caricato esempio "cubo_smussato_test.scad".');
+  });
+
+  el.btnClear.addEventListener('click', () => {
+    el.editor.value = '';
+    updateEditorStats();
+    appendLog('info', 'Editor svuotato.');
+  });
+
+  // Export & Download (.3MF / .STL dalla stessa compilazione)
+  el.btnExport.addEventListener('click', startCompile);
+  el.btnDownload3mf.addEventListener('click', () => {
+    if (!lastCompiled) return;
+    const filename = `${sanitizeFilename(el.outputName.value)}.3mf`;
+    triggerDownload(lastCompiled.threeMfBlob, filename);
+    appendLog('info', `Download .3MF avviato: ${filename}`);
+  });
+  el.btnDownloadStl.addEventListener('click', () => {
+    if (!lastCompiled) return;
+    const filename = `${sanitizeFilename(el.outputName.value)}.stl`;
+    triggerDownload(lastCompiled.stlBlob, filename);
+    appendLog('info', `Download .STL avviato: ${filename}`);
+  });
+
+  // Banner errore
+  el.btnRetry.addEventListener('click', () => {
+    hideErrorBanner();
+    if (!engineReady) {
+      initWorker();
+    } else {
+      startCompile();
+    }
+  });
+
+  el.btnDismissError.addEventListener('click', hideErrorBanner);
+
+  // Controlli console
+  el.btnCopyLog.addEventListener('click', async () => {
+    const lines = Array.from(el.consoleOutput.querySelectorAll('.log-line')).map(
+      (node) => node.textContent.trim()
+    );
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      appendLog('info', 'Log copiato negli appunti.');
+    } catch {
+      appendLog('stderr', 'Impossibile accedere agli appunti del browser.');
+    }
+  });
+
+  el.btnClearLog.addEventListener('click', () => {
+    el.consoleOutput.innerHTML = '';
+    appendLog('info', 'Console pulita.');
+  });
+}
+
+// Bootstrap applicazione
+function bootstrap() {
+  el.versionBadge.textContent = APP_VERSION;
+  el.footerVersion.textContent = APP_VERSION;
+
+  el.editor.value = EXAMPLE_SCAD;
+  el.outputName.value = 'cubo_smussato_test';
+  updateEditorStats();
+
+  bindEvents();
+  setupInstallFlow();
+  registerServiceWorker();
+
+  appendLog('info', `OpenForge ${APP_VERSION} avviato (zero-build-step, 100% lato client).`);
+  initWorker();
+}
+
+bootstrap();
