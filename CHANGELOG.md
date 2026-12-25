@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.4.1] - 2026-12-25
+
+### Changed
+- Rilascio patch di test (`v0.4.1`) per verificare il rilevamento automatico dell'aggiornamento PWA (`openforge-v0.4.1`) e il toast `SKIP_WAITING`.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

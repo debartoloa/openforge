@@ -7,7 +7,7 @@ import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.4.0';
+const EXPECTED_VERSION = 'v0.4.1';
 
 let passed = 0;
 let failed = 0;

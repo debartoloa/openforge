@@ -7,12 +7,12 @@ import {
   create3mfBlob,
   sanitizeFilename,
   extractFilenameFromScad,
-} from './threeMF.js?v=0.4.0';
+} from './threeMF.js?v=0.4.1';
 
-export const APP_VERSION = 'v0.4.0';
+export const APP_VERSION = 'v0.4.1';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.4.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.4.1 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -264,7 +264,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.4.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.4.1', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
