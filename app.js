@@ -7,12 +7,12 @@ import {
   create3mfBlob,
   sanitizeFilename,
   extractFilenameFromScad,
-} from './threeMF.js?v=0.3.0';
+} from './threeMF.js?v=0.4.0';
 
-export const APP_VERSION = 'v0.3.0';
+export const APP_VERSION = 'v0.4.0';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.3.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.4.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -114,6 +114,16 @@ const el = {
   installHint: document.getElementById('install-hint'),
   installHintText: document.getElementById('install-hint-text'),
   btnCloseHint: document.getElementById('btn-close-hint'),
+
+  updateCheckBadge: document.getElementById('update-check-badge'),
+  updateToast: document.getElementById('update-toast'),
+  updateToastTitle: document.getElementById('update-toast-title'),
+  updateToastSub: document.getElementById('update-toast-sub'),
+  updateToastSpinner: document.getElementById('update-toast-spinner'),
+  updateToastSvg: document.getElementById('update-toast-svg'),
+  btnUpdateNow: document.getElementById('btn-update-now'),
+  btnUpdateLater: document.getElementById('btn-update-later'),
+  btnUpdateClose: document.getElementById('btn-update-close'),
 };
 
 /**
@@ -254,7 +264,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.3.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.4.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -459,7 +469,57 @@ async function loadScadFile(file) {
 }
 
 /**
- * Registra il Service Worker con scope relativo (compatibile GitHub Pages).
+ * Mostra/nasconde il discreto indicatore di controllo aggiornamenti vicino al badge versione.
+ */
+function setUpdateCheckBusy(isChecking) {
+  if (!el.updateCheckBadge) return;
+  el.updateCheckBadge.hidden = !isChecking;
+}
+
+/**
+ * Mostra il toast animato di aggiornamento disponibile.
+ */
+function showUpdateToast(waitingWorker) {
+  if (!waitingWorker || !el.updateToast) return;
+
+  el.updateToast.hidden = false;
+  el.updateToastTitle.textContent = 'Nuova versione di OpenForge disponibile!';
+  el.updateToastSub.textContent = 'Aggiorna ora per applicare le ultime novità e la nuova cache.';
+  el.updateToastSpinner.hidden = true;
+  el.updateToastSvg.hidden = false;
+  el.btnUpdateNow.disabled = false;
+  el.btnUpdateLater.disabled = false;
+
+  // Forza un frame prima di aggiungere .visible per attivare la transizione slide-up/fade-in
+  requestAnimationFrame(() => {
+    el.updateToast.classList.add('visible');
+  });
+
+  const hideToast = () => {
+    el.updateToast.classList.remove('visible');
+    setTimeout(() => {
+      if (!el.updateToast.classList.contains('visible')) {
+        el.updateToast.hidden = true;
+      }
+    }, 300);
+  };
+
+  el.btnUpdateLater.onclick = hideToast;
+  el.btnUpdateClose.onclick = hideToast;
+  el.btnUpdateNow.onclick = () => {
+    el.updateToastTitle.textContent = 'Aggiornamento in corso...';
+    el.updateToastSub.textContent = 'Attivazione nuovo Service Worker e ricaricamento pagina.';
+    el.updateToastSpinner.hidden = false;
+    el.updateToastSvg.hidden = true;
+    el.btnUpdateNow.disabled = true;
+    el.btnUpdateLater.disabled = true;
+    appendLog('info', 'Applicazione aggiornamento PWA in corso...');
+    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+  };
+}
+
+/**
+ * Registra il Service Worker e gestisce il controllo automatico aggiornamenti (avvio + visibilitychange).
  */
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
@@ -468,13 +528,66 @@ function registerServiceWorker() {
     return;
   }
 
+  let isReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (isReloading) return;
+    isReloading = true;
+    window.location.reload();
+  });
+
+  const watchInstallingWorker = (installing) => {
+    if (!installing) return;
+    installing.addEventListener('statechange', () => {
+      if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+        appendLog('info', 'Nuova versione di OpenForge scaricata e pronta per l\'attivazione.');
+        showUpdateToast(installing);
+      }
+    });
+  };
+
+  const checkForUpdates = async (registration) => {
+    setUpdateCheckBusy(true);
+    try {
+      await registration.update();
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        showUpdateToast(registration.waiting);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      appendLog('info', `Controllo aggiornamenti saltato (offline o rete non raggiungibile): ${msg}`);
+    } finally {
+      setUpdateCheckBusy(false);
+    }
+  };
+
   navigator.serviceWorker
-    .register('./sw.js', { scope: './' })
-    .then((reg) => {
-      console.debug('[OpenForge] SW registrato:', reg.scope);
+    .register('./sw.js', { scope: './', updateViaCache: 'none' })
+    .then((registration) => {
+      console.debug('[OpenForge] SW registrato:', registration.scope);
+
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        showUpdateToast(registration.waiting);
+      }
+
+      if (registration.installing) {
+        watchInstallingWorker(registration.installing);
+      }
+
+      registration.addEventListener('updatefound', () => {
+        watchInstallingWorker(registration.installing);
+      });
+
+      // Controllo immediato all'avvio e ogni volta che la scheda torna in primo piano
+      checkForUpdates(registration);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkForUpdates(registration);
+        }
+      });
     })
     .catch((err) => {
       console.warn('SW registration failed:', err);
+      appendLog('stderr', `Registrazione Service Worker non riuscita: ${err.message}`);
     });
 }
 

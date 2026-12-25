@@ -2,6 +2,13 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.4.0] - 2026-12-25
+
+### Added
+- Controllo automatico degli aggiornamenti PWA tramite Service Worker all'avvio e su `visibilitychange` (`updateViaCache: 'none'` e `cache: 'no-store'` per la navigazione HTML).
+- Indicatore discreto `"Controllo..."` vicino al badge versione durante la verifica e logging non bloccante in console se offline.
+- Toast animato `"Nuova versione di OpenForge disponibile!"` con pulsanti **Aggiorna ora** (`SKIP_WAITING` + spinner + reload automatico su `controllerchange`) e **Più tardi**.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

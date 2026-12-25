@@ -7,7 +7,7 @@ import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.3.0';
+const EXPECTED_VERSION = 'v0.4.0';
 
 let passed = 0;
 let failed = 0;
@@ -199,6 +199,18 @@ test('extractFilenameFromScad: fallback Untitled se assente nei commenti inizial
   assert.equal(extractFilenameFromScad('cube([10, 10, 10]);\n// dopo.scad'), 'Untitled');
   assert.equal(extractFilenameFromScad(''), 'Untitled');
   assert.equal(sanitizeFilename('...'), 'Untitled');
+});
+
+test('Service Worker e ciclo vita aggiornamenti PWA', () => {
+  const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
+  assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
+  assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
+  assert.ok(appJs.includes('visibilitychange'), 'app.js deve controllare su visibilitychange');
+  assert.ok(appJs.includes('controllerchange'), 'app.js deve ricaricare su controllerchange');
+  assert.ok(html.includes('id="update-toast"'), 'Toast aggiornamento mancante in index.html');
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);
