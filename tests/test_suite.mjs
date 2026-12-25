@@ -3,11 +3,11 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseStl, build3mfXml } from '../threeMF.js';
+import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from '../threeMF.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.2.0';
+const EXPECTED_VERSION = 'v0.3.0';
 
 let passed = 0;
 let failed = 0;
@@ -178,6 +178,27 @@ test('build3mfXml: genera 3 XML 3MF standard con escaping sicuro', () => {
 
 test('parseStl: lancia errore chiaro su input vuoto', () => {
   assert.throws(() => parseStl(new Uint8Array(0)), /vuoto/i);
+});
+
+test('extractFilenameFromScad: estrae da // nome.scad e // File: nome.scad', () => {
+  assert.equal(
+    extractFilenameFromScad('// 01_doppio_tubolare_traliccio.scad\ncube(10);'),
+    '01_doppio_tubolare_traliccio'
+  );
+  assert.equal(
+    extractFilenameFromScad('// File: staffa-motore_v2.scad\ncube(10);'),
+    'staffa-motore_v2'
+  );
+  assert.equal(
+    extractFilenameFromScad('/* path/to/supporto:test.scad */\ncube(10);'),
+    'supporto_test'
+  );
+});
+
+test('extractFilenameFromScad: fallback Untitled se assente nei commenti iniziali', () => {
+  assert.equal(extractFilenameFromScad('cube([10, 10, 10]);\n// dopo.scad'), 'Untitled');
+  assert.equal(extractFilenameFromScad(''), 'Untitled');
+  assert.equal(sanitizeFilename('...'), 'Untitled');
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);

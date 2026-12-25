@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- Rilevamento automatico del nome file di output dal codice `.scad`: priorità a file caricato da disco/drag&drop, quindi commenti nelle prime righe (es. `// nome_file.scad` o `// File: nome_file.scad`), con fallback `Untitled` e protezione dalle sovrascritture se l'utente ha modificato il nome manualmente.
+
 ## [0.2.0] - 2026-12-25
 
 ### Changed

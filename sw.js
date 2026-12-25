@@ -3,14 +3,14 @@
  * Compatibile con GitHub Pages (percorsi relativi).
  */
 
-const CACHE_NAME = 'openforge-v0.2.0';
+const CACHE_NAME = 'openforge-v0.3.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.2.0',
-  './app.js?v=0.2.0',
-  './threeMF.js?v=0.2.0',
-  './worker.js?v=0.2.0',
+  './style.css?v=0.3.0',
+  './app.js?v=0.3.0',
+  './threeMF.js?v=0.3.0',
+  './worker.js?v=0.3.0',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

@@ -200,9 +200,64 @@ export function parseStl(stlInput) {
  * @param {string} [options.appName='SCAD2MF v0.1.0']
  * @returns {{ contentTypesXml: string, relsXml: string, modelXml: string }}
  */
+export function sanitizeFilename(raw, fallback = 'Untitled') {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/\.(scad|3mf|stl)$/i, '')
+    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/^[_.]+|[_.]+$/g, '');
+  return cleaned || fallback;
+}
+
+/**
+ * Estrae automaticamente il nome file da un riferimento `.scad` nelle prime righe di commento.
+ * Esempi supportati: `// nome_file.scad`, `// File: nome_file.scad`, `/* path/nome_file.scad *\/`.
+ * @param {string} code
+ * @param {string} [fallback='Untitled']
+ * @returns {string}
+ */
+export function extractFilenameFromScad(code, fallback = 'Untitled') {
+  if (typeof code !== 'string' || code.trim().length === 0) {
+    return fallback;
+  }
+
+  const lines = code.split(/\r?\n/).slice(0, 15);
+  let inBlockComment = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    let commentText = null;
+    if (inBlockComment) {
+      commentText = trimmed;
+      if (trimmed.includes('*/')) inBlockComment = false;
+    } else if (trimmed.startsWith('//')) {
+      commentText = trimmed.slice(2).trim();
+    } else if (trimmed.startsWith('/*')) {
+      commentText = trimmed.slice(2).trim();
+      if (!trimmed.includes('*/')) inBlockComment = true;
+    } else {
+      // Interrompe appena inizia codice OpenSCAD non commentato
+      break;
+    }
+
+    if (!commentText) continue;
+
+    const match = commentText.match(/([^\s"'`<>|*?]+\.scad)(?=[\s"'`),;*]|$)/i);
+    if (match) {
+      const base = match[1].split(/[\\/]/).pop();
+      return sanitizeFilename(base, fallback);
+    }
+  }
+
+  return fallback;
+}
+
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.2.0');
+  const appName = escapeXml(options.appName || 'OpenForge v0.3.0');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>

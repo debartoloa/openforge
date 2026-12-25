@@ -3,12 +3,16 @@
  * Architettura FSM esplicita + Web Worker OpenSCAD WASM + Export .3MF / .STL lato client.
  */
 
-import { create3mfBlob } from './threeMF.js?v=0.2.0';
+import {
+  create3mfBlob,
+  sanitizeFilename,
+  extractFilenameFromScad,
+} from './threeMF.js?v=0.3.0';
 
-export const APP_VERSION = 'v0.2.0';
+export const APP_VERSION = 'v0.3.0';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// Esempio OpenForge v0.2.0 — Cubo smussato 20 x 20 x 15 mm
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.3.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -63,6 +67,8 @@ let activeJobId = 0;
 let compileTimer = null;
 let lastCompiled = null; // { threeMfBlob, stlBlob }
 let deferredInstallPrompt = null;
+let filenameManuallyEdited = false;
+let loadedFileBaseName = null;
 
 // Riferimenti DOM
 const el = {
@@ -128,16 +134,16 @@ function formatBytes(bytes) {
 }
 
 /**
- * Ripulisce il nome file eliminando estensioni .scad/.3mf e caratteri non validi.
+ * Aggiorna automaticamente il nome file di output se l'utente non lo ha modificato a mano.
+ * Priorità: 1) file caricato da disco/drop, 2) commento `.scad` in testa al codice, 3) `Untitled`.
  */
-function sanitizeFilename(raw) {
-  const cleaned = String(raw || '')
-    .trim()
-    .replace(/\.(scad|3mf)$/i, '')
-    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '_')
-    .replace(/\s+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return cleaned || 'modello_openforge';
+function syncAutoFilename() {
+  if (filenameManuallyEdited) return;
+  if (loadedFileBaseName) {
+    el.outputName.value = loadedFileBaseName;
+    return;
+  }
+  el.outputName.value = extractFilenameFromScad(el.editor.value, 'Untitled');
 }
 
 /**
@@ -248,7 +254,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.2.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.3.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -439,7 +445,9 @@ async function loadScadFile(file) {
   try {
     const content = await file.text();
     el.editor.value = content;
-    el.outputName.value = sanitizeFilename(file.name);
+    loadedFileBaseName = sanitizeFilename(file.name, 'Untitled');
+    filenameManuallyEdited = false;
+    el.outputName.value = loadedFileBaseName;
     updateEditorStats();
     hideErrorBanner();
     appendLog('info', `Caricato file "${file.name}" (${formatBytes(file.size)}).`);
@@ -521,7 +529,14 @@ function setupInstallFlow() {
  * Collega tutti gli eventi dell'interfaccia.
  */
 function bindEvents() {
-  el.editor.addEventListener('input', updateEditorStats);
+  el.outputName.addEventListener('input', () => {
+    filenameManuallyEdited = true;
+  });
+
+  el.editor.addEventListener('input', () => {
+    updateEditorStats();
+    syncAutoFilename();
+  });
 
   // Supporto tasto Tab dentro la textarea
   el.editor.addEventListener('keydown', (event) => {
@@ -567,16 +582,21 @@ function bindEvents() {
 
   // Esempio & Pulisci
   el.btnExample.addEventListener('click', () => {
+    loadedFileBaseName = null;
+    filenameManuallyEdited = false;
     el.editor.value = EXAMPLE_SCAD;
-    el.outputName.value = 'cubo_smussato_test';
     updateEditorStats();
+    syncAutoFilename();
     hideErrorBanner();
     appendLog('info', 'Caricato esempio "cubo_smussato_test.scad".');
   });
 
   el.btnClear.addEventListener('click', () => {
+    loadedFileBaseName = null;
+    filenameManuallyEdited = false;
     el.editor.value = '';
     updateEditorStats();
+    syncAutoFilename();
     appendLog('info', 'Editor svuotato.');
   });
 
@@ -632,8 +652,8 @@ function bootstrap() {
   el.footerVersion.textContent = APP_VERSION;
 
   el.editor.value = EXAMPLE_SCAD;
-  el.outputName.value = 'cubo_smussato_test';
   updateEditorStats();
+  syncAutoFilename();
 
   bindEvents();
   setupInstallFlow();
