@@ -7,12 +7,13 @@ import {
   create3mfBlob,
   sanitizeFilename,
   extractFilenameFromScad,
-} from './threeMF.js?v=0.4.2';
+} from './threeMF.js?v=0.5.0';
+import { createPreview3D } from './preview3d.js?v=0.5.0';
 
-export const APP_VERSION = 'v0.4.2';
+export const APP_VERSION = 'v0.5.0';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.4.2 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.5.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -69,6 +70,10 @@ let lastCompiled = null; // { threeMfBlob, stlBlob }
 let deferredInstallPrompt = null;
 let filenameManuallyEdited = false;
 let loadedFileBaseName = null;
+let preview3d = null;
+let previewHasMesh = false;
+let previewGridVisible = true;
+let previewWireframe = false;
 
 // Riferimenti DOM
 const el = {
@@ -124,7 +129,47 @@ const el = {
   btnUpdateNow: document.getElementById('btn-update-now'),
   btnUpdateLater: document.getElementById('btn-update-later'),
   btnUpdateClose: document.getElementById('btn-update-close'),
+
+  previewHost: document.getElementById('preview-canvas-host'),
+  previewOverlay: document.getElementById('preview-overlay'),
+  previewOverlayTitle: document.getElementById('preview-overlay-title'),
+  previewOverlaySub: document.getElementById('preview-overlay-sub'),
+  btnPreviewReset: document.getElementById('btn-preview-reset'),
+  btnPreviewGrid: document.getElementById('btn-preview-grid'),
+  btnPreviewWireframe: document.getElementById('btn-preview-wireframe'),
 };
+
+/**
+ * Aggiorna lo stato visivo dell'overlay sopra il viewport 3D.
+ * mode: 'empty' | 'loading' | 'error' | 'hidden'
+ */
+function setPreviewOverlay(mode, title = '', sub = '') {
+  if (!el.previewOverlay) return;
+  if (mode === 'hidden') {
+    el.previewOverlay.hidden = true;
+    return;
+  }
+  el.previewOverlay.hidden = false;
+  el.previewOverlay.dataset.mode = mode;
+  if (title) el.previewOverlayTitle.textContent = title;
+  if (sub) el.previewOverlaySub.textContent = sub;
+}
+
+/**
+ * Aggiorna lo stato abilitato/attivo dei controlli rapidi del viewport 3D.
+ */
+function syncPreviewControls() {
+  if (el.btnPreviewReset) el.btnPreviewReset.disabled = !previewHasMesh;
+  if (el.btnPreviewWireframe) {
+    el.btnPreviewWireframe.disabled = !previewHasMesh;
+    el.btnPreviewWireframe.classList.toggle('active', previewWireframe);
+    el.btnPreviewWireframe.setAttribute('aria-pressed', String(previewWireframe));
+  }
+  if (el.btnPreviewGrid) {
+    el.btnPreviewGrid.classList.toggle('active', previewGridVisible);
+    el.btnPreviewGrid.setAttribute('aria-pressed', String(previewGridVisible));
+  }
+}
 
 /**
  * Formatta l'ora corrente in HH:MM:SS per i log console.
@@ -238,7 +283,23 @@ function transitionTo(nextState, info = {}) {
 
   if (nextState === AppState.ERROR) {
     showErrorBanner(info.errorTitle || 'Errore', info.errorDetails || '');
-  } else if (nextState === AppState.COMPILING || nextState === AppState.LOADING_WASM) {
+    if (!previewHasMesh) {
+      setPreviewOverlay(
+        'empty',
+        'Nessun modello da mostrare',
+        'Correggi gli errori nel codice .scad e avvia di nuovo la compilazione.'
+      );
+    }
+  } else if (nextState === AppState.COMPILING || nextState === AppState.PACKAGING_3MF) {
+    hideErrorBanner();
+    setPreviewOverlay(
+      'loading',
+      'Aggiornamento anteprima 3D in corso...',
+      nextState === AppState.COMPILING
+        ? 'Compilazione della geometria OpenSCAD nel worker.'
+        : 'Costruzione mesh e inquadramento automatico.'
+    );
+  } else if (nextState === AppState.LOADING_WASM) {
     hideErrorBanner();
   }
 
@@ -264,7 +325,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.4.2', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.5.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -352,7 +413,7 @@ async function handleWorkerMessage(event) {
 
     try {
       const stlBlob = new Blob([data.stlBuffer], { type: 'model/stl' });
-      const { blob: threeMfBlob, stats } = await create3mfBlob(data.stlBuffer, {
+      const { blob: threeMfBlob, stats, meshData } = await create3mfBlob(data.stlBuffer, {
         title: baseName,
         appName: `OpenForge ${APP_VERSION}`,
       });
@@ -360,6 +421,20 @@ async function handleWorkerMessage(event) {
       lastCompiled = { threeMfBlob, stlBlob };
       updateMeshSummary(stats, stlBlob.size, data.durationMs);
       triggerDownload(threeMfBlob, out3mf);
+
+      // Aggiorna anteprima 3D riutilizzando meshData già parsata (errori WebGL non bloccano l'export)
+      if (preview3d) {
+        try {
+          await preview3d.updateMesh(meshData);
+          previewHasMesh = true;
+          syncPreviewControls();
+          setPreviewOverlay('hidden');
+        } catch (previewErr) {
+          const pMsg = previewErr instanceof Error ? previewErr.message : String(previewErr);
+          appendLog('stderr', `Anteprima 3D non disponibile: ${pMsg}`);
+          setPreviewOverlay('error', 'Anteprima 3D non disponibile', pMsg);
+        }
+      }
 
       appendLog(
         'success',
@@ -710,7 +785,37 @@ function bindEvents() {
     el.editor.value = '';
     updateEditorStats();
     syncAutoFilename();
+    if (preview3d) {
+      preview3d.clear();
+      previewHasMesh = false;
+      syncPreviewControls();
+      setPreviewOverlay(
+        'empty',
+        'Nessun modello compilato',
+        'Premi "Compila ed Esporta .3MF" per ispezionare la geometria 3D.'
+      );
+    }
     appendLog('info', 'Editor svuotato.');
+  });
+
+  // Controlli rapidi anteprima 3D
+  el.btnPreviewReset?.addEventListener('click', () => {
+    if (preview3d && previewHasMesh) {
+      preview3d.resetView();
+    }
+  });
+
+  el.btnPreviewGrid?.addEventListener('click', () => {
+    previewGridVisible = !previewGridVisible;
+    if (preview3d) preview3d.setGridVisible(previewGridVisible);
+    syncPreviewControls();
+  });
+
+  el.btnPreviewWireframe?.addEventListener('click', () => {
+    if (!previewHasMesh) return;
+    previewWireframe = !previewWireframe;
+    if (preview3d) preview3d.setWireframe(previewWireframe);
+    syncPreviewControls();
   });
 
   // Export & Download (.3MF / .STL dalla stessa compilazione)
@@ -767,6 +872,19 @@ function bootstrap() {
   el.editor.value = EXAMPLE_SCAD;
   updateEditorStats();
   syncAutoFilename();
+
+  if (el.previewHost) {
+    preview3d = createPreview3D(el.previewHost, {
+      onLog: appendLog,
+      onError: (msg) => setPreviewOverlay('error', 'Errore anteprima WebGL', msg),
+    });
+    syncPreviewControls();
+    setPreviewOverlay(
+      'empty',
+      'Nessun modello compilato',
+      'Premi "Compila ed Esporta .3MF" per ispezionare la geometria 3D.'
+    );
+  }
 
   bindEvents();
   setupInstallFlow();

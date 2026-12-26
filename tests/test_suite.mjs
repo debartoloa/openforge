@@ -7,7 +7,7 @@ import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.4.2';
+const EXPECTED_VERSION = 'v0.5.0';
 
 let passed = 0;
 let failed = 0;
@@ -80,7 +80,7 @@ function makeBinaryStl(tris) {
 }
 
 // 1. Controllo sintassi JS
-for (const file of ['app.js', 'worker.js', 'threeMF.js', 'sw.js']) {
+for (const file of ['app.js', 'worker.js', 'threeMF.js', 'preview3d.js', 'sw.js']) {
   test(`Sintassi valida: ${file}`, () => {
     execFileSync(process.execPath, ['--check', path.join(ROOT, file)], { stdio: 'pipe' });
   });
@@ -94,6 +94,7 @@ test('Presenza file principali PWA', () => {
     'app.js',
     'worker.js',
     'threeMF.js',
+    'preview3d.js',
     'manifest.json',
     'sw.js',
     'README.md',
@@ -207,10 +208,21 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
+  assert.ok(swJs.includes('./preview3d.js?v=0.5.0'), 'preview3d.js mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('visibilitychange'), 'app.js deve controllare su visibilitychange');
   assert.ok(appJs.includes('controllerchange'), 'app.js deve ricaricare su controllerchange');
   assert.ok(html.includes('id="update-toast"'), 'Toast aggiornamento mancante in index.html');
+});
+
+test('Anteprima 3D Three.js configurata in index.html e preview3d.js', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const previewJs = fs.readFileSync(path.join(ROOT, 'preview3d.js'), 'utf8');
+  assert.ok(html.includes('type="importmap"'), 'importmap Three.js mancante in index.html');
+  assert.ok(html.includes('three@0.170.0'), 'CDN Three.js 0.170.0 mancante in importmap');
+  assert.ok(html.includes('id="preview-canvas-host"'), 'Container viewport 3D mancante');
+  assert.ok(previewJs.includes('OrbitControls'), 'OrbitControls mancante in preview3d.js');
+  assert.ok(previewJs.includes('camera.up.set(0, 0, 1)'), 'Orientamento Z-up mancante');
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);

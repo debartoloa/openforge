@@ -257,7 +257,7 @@ export function extractFilenameFromScad(code, fallback = 'Untitled') {
 
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.4.2');
+  const appName = escapeXml(options.appName || 'OpenForge v0.5.0');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -313,7 +313,7 @@ ${triangleLines.join('\n')}
  * @param {string} [options.title='model']
  * @param {string} [options.appName='SCAD2MF v0.1.0']
  * @param {Function} [options.JSZip] Istanza opzionale di JSZip (altrimenti usa globalThis.JSZip)
- * @returns {Promise<{ blob: Blob, stats: object }>}
+ * @returns {Promise<{ blob: Blob, stats: object, meshData: object }>}
  */
 export async function create3mfBlob(stlInput, options = {}) {
   const ZipLib = options.JSZip || globalThis.JSZip;
@@ -348,5 +348,6 @@ export async function create3mfBlob(stlInput, options = {}) {
       triangleCount: meshData.triangleCount,
       fileSizeBytes: blob.size,
     },
+    meshData,
   };
 }

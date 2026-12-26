@@ -2,6 +2,15 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.5.0] - 2026-12-26
+
+### Added
+- Anteprima 3D interattiva (`preview3d.js`) basata su **Three.js `0.170.0`** + **`OrbitControls`** caricati via `importmap` CDN (zero-build-step).
+- Orientamento **Z-up** coerente con OpenSCAD e slicer 3D, griglia dinamica sul piano `Z = 0`, assi X/Y/Z colorati e auto-inquadramento isometrico.
+- Illuminazione studio CAD dark sci-fi con `EdgesGeometry` per evidenziare spigoli, fori e dettagli.
+- Controlli rapidi **Centra**, **Griglia** e **Wireframe**, overlay di attesa/placeholder/errore WebGL e logging diagnostico senza bloccare l'export `.3mf`/`.stl`.
+- `create3mfBlob()` in `threeMF.js` restituisce anche `meshData` già parsata per evitare qualsiasi doppio parsing o ricompilazione.
+
 ## [0.4.2] - 2026-12-25
 
 ### Fixed

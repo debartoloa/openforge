@@ -1,0 +1,445 @@
+/**
+ * OpenForge — Modulo anteprima 3D interattiva (Three.js + OrbitControls via importmap CDN)
+ * Orientamento Z-up coerente con OpenSCAD e gli slicer per stampa 3D.
+ * Caricamento lazy: eventuali errori di rete o WebGL non bloccano l'esportazione .3mf/.stl.
+ */
+
+export function createPreview3D(containerEl, callbacks = {}) {
+  const onLog = typeof callbacks.onLog === 'function' ? callbacks.onLog : () => {};
+  const onError = typeof callbacks.onError === 'function' ? callbacks.onError : () => {};
+
+  let THREE = null;
+  let OrbitControlsClass = null;
+
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let controls = null;
+  let resizeObserver = null;
+  let rafId = null;
+
+  let modelGroup = null;
+  let meshObject = null;
+  let edgeLines = null;
+  let helpersGroup = null;
+
+  let currentBounds = null;
+  let gridVisible = true;
+  let wireframeEnabled = false;
+  let initPromise = null;
+  let destroyed = false;
+
+  /**
+   * Verifica il supporto WebGL nel browser.
+   */
+  function hasWebGLSupport() {
+    try {
+      const testCanvas = document.createElement('canvas');
+      return Boolean(
+        window.WebGLRenderingContext &&
+        (testCanvas.getContext('webgl2') || testCanvas.getContext('webgl'))
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Costruisce i riferimenti spaziali sul piano Z = 0 (griglia + assi X/Y/Z).
+   */
+  function rebuildHelpers(spanMm = 60) {
+    if (!scene || !THREE) return;
+
+    if (helpersGroup) {
+      scene.remove(helpersGroup);
+      helpersGroup.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+    }
+
+    const size = Math.max(40, Math.ceil(spanMm / 10) * 10);
+    const divisions = Math.max(8, Math.min(40, Math.round(size / 5)));
+
+    helpersGroup = new THREE.Group();
+    helpersGroup.name = 'spatial_helpers';
+
+    // Griglia sul piano XY a Z = 0 (GridHelper nativo è su XZ → rotazione +90° su X)
+    const grid = new THREE.GridHelper(size, divisions, 0x0ea5e9, 0x1e293b);
+    grid.rotation.x = Math.PI / 2;
+    grid.position.set(0, 0, 0);
+    const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+    gridMats.forEach((mat) => {
+      mat.transparent = true;
+      mat.opacity = 0.55;
+      mat.depthWrite = false;
+    });
+    helpersGroup.add(grid);
+
+    // Assi X (rosso), Y (verde), Z (ciano) con origine sul piano Z = 0
+    const axisLen = Math.max(20, size * 0.42);
+    const axisGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array([
+      // Asse X (rosso)
+      0, 0, 0.02, axisLen, 0, 0.02,
+      // Asse Y (verde)
+      0, 0, 0.02, 0, axisLen, 0.02,
+      // Asse Z (ciano/blu verso l'alto)
+      0, 0, 0.0, 0, 0, axisLen,
+    ]);
+    const colors = new Float32Array([
+      0.94, 0.27, 0.27, 0.94, 0.27, 0.27,
+      0.13, 0.77, 0.37, 0.13, 0.77, 0.37,
+      0.13, 0.83, 0.93, 0.13, 0.83, 0.93,
+    ]);
+    axisGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    axisGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const axisMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+    });
+    helpersGroup.add(new THREE.LineSegments(axisGeo, axisMat));
+
+    helpersGroup.visible = gridVisible;
+    scene.add(helpersGroup);
+  }
+
+  /**
+   * Aggiorna le dimensioni del renderer quando il container cambia misura.
+   */
+  function updateSize() {
+    if (!renderer || !camera || !containerEl) return;
+    const width = Math.max(1, containerEl.clientWidth);
+    const height = Math.max(1, containerEl.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+
+  /**
+   * Ciclo di rendering continuo con damping fluido.
+   */
+  function startRenderLoop() {
+    if (rafId !== null) return;
+    const tick = () => {
+      if (destroyed) {
+        rafId = null;
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+      if (controls) controls.update();
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    };
+    tick();
+  }
+
+  /**
+   * Inizializzazione lazy di Three.js, renderer WebGL, luci e OrbitControls.
+   */
+  async function ensureInitialized() {
+    if (renderer) return;
+    if (initPromise) return initPromise;
+
+    initPromise = (async () => {
+      if (!hasWebGLSupport()) {
+        throw new Error('WebGL non supportato o disabilitato in questo browser.');
+      }
+
+      const [threeMod, controlsMod] = await Promise.all([
+        import('three'),
+        import('three/addons/controls/OrbitControls.js'),
+      ]);
+
+      THREE = threeMod;
+      OrbitControlsClass = controlsMod.OrbitControls;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060a12);
+
+      const width = Math.max(1, containerEl.clientWidth);
+      const height = Math.max(1, containerEl.clientHeight);
+
+      camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 5000);
+      // Orientamento Z-up PRIMA di creare OrbitControls (coerente con OpenSCAD)
+      camera.up.set(0, 0, 1);
+      camera.position.set(42, -46, 36);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      renderer.domElement.className = 'preview-canvas';
+      renderer.domElement.setAttribute('aria-label', 'Viewport 3D interattivo del modello OpenSCAD');
+      containerEl.innerHTML = '';
+      containerEl.appendChild(renderer.domElement);
+
+      // Gestione perdita contesto WebGL
+      renderer.domElement.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        const msg = 'Contesto WebGL perso dalla GPU. Ricarica la pagina o ricompila il modello.';
+        onLog('error', msg);
+        onError(msg);
+      });
+
+      // Illuminazione studio CAD dark sci-fi per mettere in risalto spigoli, fori e smussi
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.85);
+      hemiLight.position.set(0, 0, 100);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      keyLight.position.set(60, -70, 95);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x22d3ee, 0.72);
+      rimLight.position.set(-75, 65, 55);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xf59e0b, 0.28);
+      fillLight.position.set(0, 80, -45);
+      scene.add(fillLight);
+
+      controls = new OrbitControlsClass(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.screenSpacePanning = true;
+      controls.minDistance = 2;
+      controls.maxDistance = 3500;
+      controls.target.set(0, 0, 10);
+      controls.update();
+
+      modelGroup = new THREE.Group();
+      modelGroup.name = 'compiled_model';
+      scene.add(modelGroup);
+
+      rebuildHelpers(60);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => updateSize());
+        resizeObserver.observe(containerEl);
+      } else {
+        window.addEventListener('resize', updateSize);
+      }
+
+      startRenderLoop();
+      onLog('info', 'Viewport 3D Three.js inizializzato (Z-up, OrbitControls attivi).');
+    })();
+
+    try {
+      await initPromise;
+    } catch (err) {
+      initPromise = null;
+      throw err;
+    }
+  }
+
+  /**
+   * Rimuove la mesh corrente e libera le risorse GPU.
+   */
+  function clearModelResources() {
+    if (!modelGroup) return;
+
+    if (meshObject) {
+      modelGroup.remove(meshObject);
+      meshObject.geometry.dispose();
+      meshObject.material.dispose();
+      meshObject = null;
+    }
+
+    if (edgeLines) {
+      modelGroup.remove(edgeLines);
+      edgeLines.geometry.dispose();
+      edgeLines.material.dispose();
+      edgeLines = null;
+    }
+
+    currentBounds = null;
+  }
+
+  /**
+   * Inquadra automaticamente il modello in vista isometrica 3/4 in base alle sue dimensioni.
+   */
+  function frameModel() {
+    if (!camera || !controls || !THREE) return;
+
+    if (!currentBounds) {
+      controls.target.set(0, 0, 10);
+      camera.position.set(42, -46, 36);
+      camera.near = 0.1;
+      camera.far = 5000;
+      camera.updateProjectionMatrix();
+      controls.update();
+      return;
+    }
+
+    const { center, radius } = currentBounds;
+    const fovRad = THREE.MathUtils.degToRad(camera.fov);
+    const fitDistance = Math.max(radius / Math.sin(fovRad / 2) * 1.18, 12);
+
+    // Direzione isometrica 3/4 (+X, -Y, +Z) tipica degli slicer
+    const dir = new THREE.Vector3(0.72, -0.82, 0.62).normalize();
+    controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(dir, fitDistance);
+    camera.near = Math.max(0.05, fitDistance / 200);
+    camera.far = Math.max(2000, fitDistance * 20);
+    camera.updateProjectionMatrix();
+
+    controls.minDistance = Math.max(1.5, radius * 0.25);
+    controls.maxDistance = Math.max(250, radius * 18);
+    controls.update();
+  }
+
+  /**
+   * Costruisce la geometria Three.js direttamente dai dati già parsati da parseStl().
+   */
+  async function updateMesh(meshData) {
+    if (!meshData || !Array.isArray(meshData.vertices) || !Array.isArray(meshData.triangles)) {
+      throw new Error('Dati mesh non validi per l\'anteprima 3D.');
+    }
+
+    await ensureInitialized();
+    clearModelResources();
+
+    const { vertices, triangles, sizeX, sizeY, sizeZ } = meshData;
+    const posArray = new Float32Array(triangles.length * 9);
+    let offset = 0;
+
+    for (let i = 0; i < triangles.length; i += 1) {
+      const [i1, i2, i3] = triangles[i];
+      const v1 = vertices[i1];
+      const v2 = vertices[i2];
+      const v3 = vertices[i3];
+
+      posArray[offset] = v1[0];
+      posArray[offset + 1] = v1[1];
+      posArray[offset + 2] = v1[2];
+
+      posArray[offset + 3] = v2[0];
+      posArray[offset + 4] = v2[1];
+      posArray[offset + 5] = v2[2];
+
+      posArray[offset + 6] = v3[0];
+      posArray[offset + 7] = v3[1];
+      posArray[offset + 8] = v3[2];
+
+      offset += 9;
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      metalness: 0.18,
+      roughness: 0.42,
+      flatShading: true,
+      wireframe: wireframeEnabled,
+      side: THREE.DoubleSide,
+    });
+
+    meshObject = new THREE.Mesh(geometry, material);
+    modelGroup.add(meshObject);
+
+    // Linee spigoli per mettere in evidenza fori, smussi e dettagli geometrici
+    const edgesGeo = new THREE.EdgesGeometry(geometry, 25);
+    const edgesMat = new THREE.LineBasicMaterial({
+      color: 0x082f49,
+      transparent: true,
+      opacity: 0.52,
+    });
+    edgeLines = new THREE.LineSegments(edgesGeo, edgesMat);
+    edgeLines.visible = !wireframeEnabled;
+    modelGroup.add(edgeLines);
+
+    const sphere = geometry.boundingSphere;
+    const box = geometry.boundingBox;
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    currentBounds = {
+      center,
+      radius: Math.max(sphere.radius, 1),
+    };
+
+    const maxExtent = Math.max(
+      Math.abs(box.min.x), Math.abs(box.max.x),
+      Math.abs(box.min.y), Math.abs(box.max.y),
+      sizeX, sizeY, sizeZ
+    );
+    rebuildHelpers(maxExtent * 2.4);
+
+    updateSize();
+    frameModel();
+  }
+
+  function resetView() {
+    frameModel();
+  }
+
+  function setGridVisible(visible) {
+    gridVisible = Boolean(visible);
+    if (helpersGroup) {
+      helpersGroup.visible = gridVisible;
+    }
+  }
+
+  function setWireframe(enabled) {
+    wireframeEnabled = Boolean(enabled);
+    if (meshObject && meshObject.material) {
+      meshObject.material.wireframe = wireframeEnabled;
+      meshObject.material.needsUpdate = true;
+    }
+    if (edgeLines) {
+      edgeLines.visible = !wireframeEnabled;
+    }
+  }
+
+  function clear() {
+    clearModelResources();
+    if (helpersGroup) {
+      rebuildHelpers(60);
+    }
+    frameModel();
+  }
+
+  function dispose() {
+    destroyed = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    } else {
+      window.removeEventListener('resize', updateSize);
+    }
+    clearModelResources();
+    if (controls) controls.dispose();
+    if (renderer) renderer.dispose();
+  }
+
+  return {
+    updateMesh,
+    resetView,
+    setGridVisible,
+    setWireframe,
+    clear,
+    dispose,
+  };
+}
