@@ -7,7 +7,7 @@ import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.5.2';
+const EXPECTED_VERSION = 'v0.5.3';
 
 let passed = 0;
 let failed = 0;
@@ -209,7 +209,7 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.5.2'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.5.3'), 'preview3d.js mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
   assert.ok(appJs.includes('userRequestedReload'), 'app.js deve ricaricare solo su conferma utente');

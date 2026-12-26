@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.5.3] - 2026-12-26
+
+### Fixed
+- Migliorata la leggibilità delle facce inferiori (`Z < 0`) nel viewport 3D (`preview3d.js`): aggiunta una luce direzionale morbida dal basso (`bottomLight`), calibrato il colore inferiore della `HemisphereLight` (`0x475569`) e rafforzato il contrasto di `EdgesGeometry` (`0x0c4a6e`, opacità `0.65`).
+
 ## [0.5.2] - 2026-12-26
 
 ### Fixed

@@ -195,8 +195,8 @@ export function createPreview3D(containerEl, callbacks = {}) {
         onError(msg);
       });
 
-      // Illuminazione studio CAD dark sci-fi per mettere in risalto spigoli, fori e smussi
-      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.85);
+      // Illuminazione studio CAD dark sci-fi per mettere in risalto spigoli, fori e smussi (anche dal basso)
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.95);
       hemiLight.position.set(0, 0, 100);
       scene.add(hemiLight);
 
@@ -208,8 +208,13 @@ export function createPreview3D(containerEl, callbacks = {}) {
       rimLight.position.set(-75, 65, 55);
       scene.add(rimLight);
 
-      const fillLight = new THREE.DirectionalLight(0xf59e0b, 0.28);
-      fillLight.position.set(0, 80, -45);
+      // Fill morbido dal basso (Z < 0) per rendere leggibili fori, tasche e facce inferiori
+      const bottomLight = new THREE.DirectionalLight(0xcbd5e1, 0.72);
+      bottomLight.position.set(-45, -55, -90);
+      scene.add(bottomLight);
+
+      const fillLight = new THREE.DirectionalLight(0xf59e0b, 0.24);
+      fillLight.position.set(65, 70, -50);
       scene.add(fillLight);
 
       controls = new OrbitControlsClass(camera, renderer.domElement);
@@ -356,12 +361,12 @@ export function createPreview3D(containerEl, callbacks = {}) {
     meshObject = new THREE.Mesh(geometry, material);
     modelGroup.add(meshObject);
 
-    // Linee spigoli per mettere in evidenza fori, smussi e dettagli geometrici
+    // Linee spigoli per mettere in evidenza fori, smussi e dettagli geometrici su tutte le facce
     const edgesGeo = new THREE.EdgesGeometry(geometry, 25);
     const edgesMat = new THREE.LineBasicMaterial({
-      color: 0x082f49,
+      color: 0x0c4a6e,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.65,
     });
     edgeLines = new THREE.LineSegments(edgesGeo, edgesMat);
     edgeLines.visible = !wireframeEnabled;
