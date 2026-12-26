@@ -4,15 +4,16 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const CACHE_NAME = 'openforge-v0.5.1';
+const SW_VERSION = 'v0.5.2';
+const CACHE_NAME = `openforge-${SW_VERSION}`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.5.1',
-  './app.js?v=0.5.1',
-  './threeMF.js?v=0.5.1',
-  './preview3d.js?v=0.5.1',
-  './worker.js?v=0.5.1',
+  './style.css?v=0.5.2',
+  './app.js?v=0.5.2',
+  './threeMF.js?v=0.5.2',
+  './preview3d.js?v=0.5.2',
+  './worker.js?v=0.5.2',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -43,8 +44,20 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+
+  if (event.data.type === 'GET_VERSION') {
+    const payload = { type: 'VERSION', version: SW_VERSION, cacheName: CACHE_NAME };
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(payload);
+    } else if (event.source && typeof event.source.postMessage === 'function') {
+      event.source.postMessage(payload);
+    }
   }
 });
 

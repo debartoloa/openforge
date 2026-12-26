@@ -7,13 +7,13 @@ import {
   create3mfBlob,
   sanitizeFilename,
   extractFilenameFromScad,
-} from './threeMF.js?v=0.5.1';
-import { createPreview3D } from './preview3d.js?v=0.5.1';
+} from './threeMF.js?v=0.5.2';
+import { createPreview3D } from './preview3d.js?v=0.5.2';
 
-export const APP_VERSION = 'v0.5.1';
+export const APP_VERSION = 'v0.5.2';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.5.1 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.5.2 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -325,7 +325,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.5.1', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.5.2', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -551,13 +551,45 @@ function setUpdateCheckBusy(isChecking) {
 }
 
 /**
+ * Interroga un Service Worker per conoscerne la stringa di versione (es. "v0.5.2").
+ */
+function queryWorkerVersion(sw) {
+  return new Promise((resolve) => {
+    if (!sw) {
+      resolve(null);
+      return;
+    }
+
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => {
+      resolve(null);
+    }, 1200);
+
+    channel.port1.onmessage = (event) => {
+      clearTimeout(timer);
+      const version = event.data && event.data.type === 'VERSION' ? event.data.version : null;
+      resolve(version);
+    };
+
+    try {
+      sw.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
+
+/**
  * Mostra il toast animato di aggiornamento disponibile.
  */
-function showUpdateToast(waitingWorker) {
+function showUpdateToast(waitingWorker, newVersion, onConfirmUpdate) {
   if (!waitingWorker || !el.updateToast) return;
 
   el.updateToast.hidden = false;
-  el.updateToastTitle.textContent = 'Nuova versione di OpenForge disponibile!';
+  el.updateToastTitle.textContent = newVersion
+    ? `Nuova versione di OpenForge disponibile (${newVersion})!`
+    : 'Nuova versione di OpenForge disponibile!';
   el.updateToastSub.textContent = 'Aggiorna ora per applicare le ultime novità e la nuova cache.';
   el.updateToastSpinner.hidden = true;
   el.updateToastSvg.hidden = false;
@@ -588,6 +620,9 @@ function showUpdateToast(waitingWorker) {
     el.btnUpdateNow.disabled = true;
     el.btnUpdateLater.disabled = true;
     appendLog('info', 'Applicazione aggiornamento PWA in corso...');
+    if (typeof onConfirmUpdate === 'function') {
+      onConfirmUpdate();
+    }
     waitingWorker.postMessage({ type: 'SKIP_WAITING' });
   };
 }
@@ -602,19 +637,47 @@ function registerServiceWorker() {
     return;
   }
 
+  let userRequestedReload = false;
   let isReloading = false;
+  let lastCheckedWaiting = null;
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (isReloading) return;
+    // Ricarica una sola volta e SOLO se l'utente ha premuto "Aggiorna ora"
+    if (!userRequestedReload || isReloading) return;
     isReloading = true;
     window.location.reload();
   });
+
+  const evaluateWaitingWorker = async (waitingWorker) => {
+    if (!waitingWorker || !navigator.serviceWorker.controller) return;
+    if (waitingWorker === lastCheckedWaiting) return;
+    lastCheckedWaiting = waitingWorker;
+
+    const swVersion = await queryWorkerVersion(waitingWorker);
+
+    // Se la pagina è già alla stessa versione (caricata via network-first), nessun falso positivo:
+    // attiva silenziosamente il nuovo SW senza mostrare il toast e senza ricaricare la pagina.
+    if (swVersion === APP_VERSION) {
+      appendLog('info', `Service Worker ${swVersion} allineato alla pagina corrente.`);
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      return;
+    }
+
+    if (!swVersion) {
+      return;
+    }
+
+    appendLog('info', `Nuova versione di OpenForge pronta (${swVersion}, in uso ${APP_VERSION}).`);
+    showUpdateToast(waitingWorker, swVersion, () => {
+      userRequestedReload = true;
+    });
+  };
 
   const watchInstallingWorker = (installing) => {
     if (!installing) return;
     installing.addEventListener('statechange', () => {
       if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-        appendLog('info', 'Nuova versione di OpenForge scaricata e pronta per l\'attivazione.');
-        showUpdateToast(installing);
+        evaluateWaitingWorker(installing);
       }
     });
   };
@@ -624,7 +687,7 @@ function registerServiceWorker() {
     try {
       await registration.update();
       if (registration.waiting && navigator.serviceWorker.controller) {
-        showUpdateToast(registration.waiting);
+        await evaluateWaitingWorker(registration.waiting);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -640,7 +703,7 @@ function registerServiceWorker() {
       console.debug('[OpenForge] SW registrato:', registration.scope);
 
       if (registration.waiting && navigator.serviceWorker.controller) {
-        showUpdateToast(registration.waiting);
+        evaluateWaitingWorker(registration.waiting);
       }
 
       if (registration.installing) {

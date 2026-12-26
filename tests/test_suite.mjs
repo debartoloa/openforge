@@ -7,7 +7,7 @@ import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.5.1';
+const EXPECTED_VERSION = 'v0.5.2';
 
 let passed = 0;
 let failed = 0;
@@ -133,7 +133,7 @@ test(`Allineamento versione ${EXPECTED_VERSION} e branding OpenForge`, () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   assert.ok(appJs.includes(`APP_VERSION = '${EXPECTED_VERSION}'`), 'APP_VERSION non allineata');
-  assert.ok(swJs.includes(`openforge-${EXPECTED_VERSION}`), 'CACHE_NAME non allineato');
+  assert.ok(swJs.includes(`openforge-${EXPECTED_VERSION}`) || swJs.includes(`SW_VERSION = '${EXPECTED_VERSION}'`), 'CACHE_NAME non allineato');
   assert.ok(html.includes(EXPECTED_VERSION), 'Versione non presente in index.html');
   assert.ok(html.includes('OpenForge'), 'Titolo OpenForge mancante in index.html');
   assert.equal(manifest.short_name, 'OpenForge', 'short_name non aggiornato');
@@ -207,9 +207,12 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
+  assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.5.1'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.5.2'), 'preview3d.js mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
+  assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
+  assert.ok(appJs.includes('userRequestedReload'), 'app.js deve ricaricare solo su conferma utente');
   assert.ok(appJs.includes('visibilitychange'), 'app.js deve controllare su visibilitychange');
   assert.ok(appJs.includes('controllerchange'), 'app.js deve ricaricare su controllerchange');
   assert.ok(html.includes('id="update-toast"'), 'Toast aggiornamento mancante in index.html');

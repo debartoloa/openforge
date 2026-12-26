@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.5.2] - 2026-12-26
+
+### Fixed
+- Eliminato il falso positivo del toast **"Nuova versione di OpenForge disponibile!"** dopo un deploy: `app.js` interroga il Service Worker in attesa via `GET_VERSION` e mostra il banner **solo** se la versione del SW è diversa da `APP_VERSION`. Se la pagina è già aggiornata (via network-first), il nuovo SW viene attivato silenziosamente senza toast e senza reload; `controllerchange` ricarica la pagina una sola volta e solo dopo il clic su **Aggiorna ora**.
+
 ## [0.5.1] - 2026-12-26
 
 ### Changed
