@@ -4,15 +4,15 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const CACHE_NAME = 'openforge-v0.5.0';
+const CACHE_NAME = 'openforge-v0.5.1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.5.0',
-  './app.js?v=0.5.0',
-  './threeMF.js?v=0.5.0',
-  './preview3d.js?v=0.5.0',
-  './worker.js?v=0.5.0',
+  './style.css?v=0.5.1',
+  './app.js?v=0.5.1',
+  './threeMF.js?v=0.5.1',
+  './preview3d.js?v=0.5.1',
+  './worker.js?v=0.5.1',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

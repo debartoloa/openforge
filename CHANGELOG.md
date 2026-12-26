@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.5.1] - 2026-12-26
+
+### Changed
+- Pulsante principale rinominato da **"Compila ed Esporta .3MF"** a **"Compila"**: rimosso il download automatico a fine compilazione, così l'utente può ispezionare il modello in anteprima 3D e scegliere quando scaricare `.3mf` o `.stl`.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

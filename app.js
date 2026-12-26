@@ -7,13 +7,13 @@ import {
   create3mfBlob,
   sanitizeFilename,
   extractFilenameFromScad,
-} from './threeMF.js?v=0.5.0';
-import { createPreview3D } from './preview3d.js?v=0.5.0';
+} from './threeMF.js?v=0.5.1';
+import { createPreview3D } from './preview3d.js?v=0.5.1';
 
-export const APP_VERSION = 'v0.5.0';
+export const APP_VERSION = 'v0.5.1';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.5.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.5.1 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -53,7 +53,7 @@ const AppState = Object.freeze({
 const STATE_LABELS = Object.freeze({
   [AppState.BOOTING]: { pill: 'Avvio...', label: 'Inizializzazione interfaccia...', sub: 'Preparazione worker OpenSCAD.' },
   [AppState.LOADING_WASM]: { pill: 'Caricamento WASM', label: 'Caricamento motore OpenSCAD WASM...', sub: 'Download iniziale dal CDN (potrebbe richiedere qualche secondo).' },
-  [AppState.READY]: { pill: 'Pronto', label: 'Motore OpenSCAD pronto', sub: 'Premi "Compila ed Esporta .3MF" per generare il file.' },
+  [AppState.READY]: { pill: 'Pronto', label: 'Motore OpenSCAD pronto', sub: 'Premi "Compila" per generare il modello.' },
   [AppState.COMPILING]: { pill: 'Compilazione...', label: 'Compilazione geometria in corso...', sub: 'Esecuzione in Web Worker (UI non bloccata).' },
   [AppState.PACKAGING_3MF]: { pill: 'Generazione .3MF', label: 'Generazione archivio 3MF...', sub: 'Creazione XML standard e compressione ZIP.' },
   [AppState.SUCCESS]: { pill: 'Completato', label: 'Modello pronto (.3MF e .STL)', sub: 'Puoi scaricare entrambi i formati senza ricompilare.' },
@@ -325,7 +325,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.5.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.5.1', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -420,9 +420,8 @@ async function handleWorkerMessage(event) {
 
       lastCompiled = { threeMfBlob, stlBlob };
       updateMeshSummary(stats, stlBlob.size, data.durationMs);
-      triggerDownload(threeMfBlob, out3mf);
 
-      // Aggiorna anteprima 3D riutilizzando meshData già parsata (errori WebGL non bloccano l'export)
+      // Aggiorna anteprima 3D riutilizzando meshData già parsata (errori WebGL non bloccano il download)
       if (preview3d) {
         try {
           await preview3d.updateMesh(meshData);
@@ -438,12 +437,12 @@ async function handleWorkerMessage(event) {
 
       appendLog(
         'success',
-        `Pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
+        `Compilazione completata: pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
       );
 
       transitionTo(AppState.SUCCESS, {
-        label: `Esportato: ${out3mf} (STL pronto)`,
-        sub: `Download ${out3mf} avviato. Usa "Scarica .STL" per ottenere anche ${outStl} senza ricompilare.`,
+        label: 'Compilazione completata',
+        sub: `File pronti: usa "Scarica .3MF" o "Scarica .STL" quando vuoi.`,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -792,7 +791,7 @@ function bindEvents() {
       setPreviewOverlay(
         'empty',
         'Nessun modello compilato',
-        'Premi "Compila ed Esporta .3MF" per ispezionare la geometria 3D.'
+        'Premi "Compila" per ispezionare la geometria 3D.'
       );
     }
     appendLog('info', 'Editor svuotato.');

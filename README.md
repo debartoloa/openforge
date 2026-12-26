@@ -2,7 +2,7 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.5.0` (pre-release)
+**Versione corrente:** `v0.5.1` (pre-release)
 
 ## Funzionalità principali
 
