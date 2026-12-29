@@ -4,16 +4,17 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const SW_VERSION = 'v0.7.0';
+const SW_VERSION = 'v0.8.0';
 const CACHE_NAME = `openforge-${SW_VERSION}`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.7.0',
-  './app.js?v=0.7.0',
-  './threeMF.js?v=0.7.0',
-  './preview3d.js?v=0.7.0',
-  './worker.js?v=0.7.0',
+  './style.css?v=0.8.0',
+  './app.js?v=0.8.0',
+  './threeMF.js?v=0.8.0',
+  './preview3d.js?v=0.8.0',
+  './gallery.js?v=0.8.0',
+  './worker.js?v=0.8.0',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -23,6 +24,12 @@ const PRECACHE_ASSETS = [
   './assets/fonts/LiberationSans-Italic.ttf',
   './assets/fonts/LiberationSans-BoldItalic.ttf',
   './assets/fonts/LiberationMono-Regular.ttf',
+  './models/catalog.json',
+  './models/vape_dock.scad',
+  './models/01_doppio_tubolare_traliccio.scad',
+  './models/02_manicotto_giunto_linea.scad',
+  './models/03_giunto_terminale_clip.scad',
+  './models/cubo_smussato_test.scad',
 ];
 
 self.addEventListener('install', (event) => {

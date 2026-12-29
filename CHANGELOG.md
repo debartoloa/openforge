@@ -2,6 +2,14 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.8.0] - 2026-12-29
+
+### Added
+- **Galleria Modelli SCAD** (`gallery.js` + `models/catalog.json` + `models/*.scad`): modale apribile dal pulsante **Galleria** nell'header (con badge conteggio), ricerca in tempo reale, filtri per categoria dinamici e pulsanti **Carica** e **Carica e Compila** su ogni card.
+- Catalogo iniziale salvato nel repository (`models/`): `vape_dock.scad`, `01_doppio_tubolare_traliccio.scad`, `02_manicotto_giunto_linea.scad`, `03_giunto_terminale_clip.scad`, `cubo_smussato_test.scad`.
+- Precache offline di `gallery.js`, `models/catalog.json` e tutti i modelli `.scad` in `sw.js` (`openforge-v0.8.0`).
+- Test automatici di integrità del catalogo `models/catalog.json`, esistenza/validità di tutti i file `.scad` referenziati e filtri di `gallery.js`.
+
 ## [0.7.0] - 2026-12-29
 
 ### Fixed

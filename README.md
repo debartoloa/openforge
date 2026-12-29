@@ -2,7 +2,7 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.7.0` (pre-release)
+**Versione corrente:** `v0.8.0` (pre-release)
 
 ## Funzionalità principali
 
@@ -11,6 +11,7 @@ Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) c
 - **Chiave di compilazione & anti-mesh obsoleta:** ogni modifica al sorgente `.scad` o al testo calcola una nuova `compileKey` e invalida l'export precedente, impedendo di scaricare per errore una vecchia mesh.
 - **Doppia esportazione `.3mf` e `.stl` senza ricompilare:** una singola compilazione genera la mesh STL e impacchetta il `.3mf` via **JSZip** (`threeMF.js`); puoi scaricare entrambi i formati con lo stesso nome file impostato in UI.
 - **Anteprima 3D interattiva (Three.js + OrbitControls):** viewport Z-up con piano `Z = 0`, assi X/Y/Z, inquadramento automatico, illuminazione CAD dark sci-fi, linee spigoli e controlli rapidi **Centra**, **Griglia** e **Wireframe** — riutilizza la mesh già parsata senza ricompilare.
+- **Galleria Modelli SCAD integrata (`models/`):** catalogo versionato sul repository (`models/catalog.json` + file `.scad`) accessibile dal pulsante **Galleria** nell'header, con ricerca testuale, filtri per categoria, **Carica** e **Carica e Compila** in un clic (disponibile anche offline tramite precache SW).
 - **Feedback asincrono & Log trasparente:** FSM esplicita con stati di attesa, spinner, pulsanti disabilitati durante il lavoro, banner di errore persistente con causa specifica (incluso numero di riga se presente) e console `stdout`/`stderr`.
 - **Riepilogo mesh:** dimensioni `X × Y × Z` in mm, numero di triangoli/vertici, peso dei file `.3mf` / `.stl` e tempo di compilazione.
 - **Drag & Drop & file `.scad`:** caricamento diretto, tasto `Tab` nell'editor, esempio precaricato e pulsante `Pulisci`.
@@ -26,9 +27,11 @@ openforge/
 ├── worker.js               # Module Web Worker per openscad-wasm@0.0.4
 ├── threeMF.js              # Parser STL e generatore archivio .3mf (JSZip)
 ├── preview3d.js            # Anteprima 3D interattiva (Three.js + OrbitControls)
+├── gallery.js              # Modale Galleria Modelli SCAD (ricerca, categorie, caricamento)
 ├── manifest.json           # Web App Manifest (percorsi relativi)
 ├── sw.js                   # Service Worker Network-First
 ├── start.bat / start.sh    # Script di avvio server locale cross-platform
+├── models/                 # Galleria modelli .scad + catalog.json versionati nel repo
 ├── assets/icons/           # Icone PWA PNG reali (192, 512, 180)
 ├── assets/fonts/           # Liberation Fonts 2.1.5 (.ttf + OFL-LICENSE.txt) per text()
 ├── tests/                  # Suite test CLI automatici
@@ -36,6 +39,12 @@ openforge/
 ├── CHANGELOG.md
 └── THIRD_PARTY_LICENSES.md
 ```
+
+## Aggiungere un nuovo modello alla Galleria
+
+1. Copia il file `.scad` nella cartella `models/` (es. `models/mio_supporto.scad`).
+2. Aggiungi la relativa voce nell'array `models` di `models/catalog.json` (`id`, `title`, `file`, `category`, `dimensions`, `description`, `tags`, `added`).
+3. Opzionalmente aggiungi `./models/mio_supporto.scad` a `PRECACHE_ASSETS` in `sw.js` e aggiorna la versione, poi esegui `node tests/test_suite.mjs` e fai push.
 
 ## Avvio locale
 

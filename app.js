@@ -9,15 +9,16 @@ import {
   extractFilenameFromScad,
   validateScadClipboard,
   computeCompileKey,
-} from './threeMF.js?v=0.7.0';
-import { createPreview3D } from './preview3d.js?v=0.7.0';
+} from './threeMF.js?v=0.8.0';
+import { createPreview3D } from './preview3d.js?v=0.8.0';
+import { createGalleryController } from './gallery.js?v=0.8.0';
 
-export const APP_VERSION = 'v0.7.0';
+export const APP_VERSION = 'v0.8.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.7.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.8.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -80,6 +81,7 @@ let preview3d = null;
 let previewHasMesh = false;
 let previewGridVisible = true;
 let previewWireframe = false;
+let gallery = null;
 
 // Riferimenti DOM
 const el = {
@@ -347,7 +349,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.7.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.8.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -411,6 +413,7 @@ async function handleWorkerMessage(event) {
         : 'attenzione: nessun font montato';
     appendLog('success', `Motore OpenSCAD WASM pronto (${fontNote}, zero override attivi).`);
     transitionTo(AppState.READY);
+    gallery?.refreshControls();
     return;
   }
 
@@ -1097,6 +1100,37 @@ function bootstrap() {
   }
 
   bindEvents();
+  gallery = createGalleryController({
+    onLog: appendLog,
+    isEngineReady: () => engineReady,
+    onSelectModel: ({ model, code, autoCompile }) => {
+      loadedFileBaseName = sanitizeFilename(model.file, 'Untitled');
+      filenameManuallyEdited = false;
+      el.editor.value = code;
+      el.outputName.value = loadedFileBaseName;
+      updateEditorStats();
+      persistEditorState();
+      invalidateCompiledIfChanged();
+      hideErrorBanner();
+
+      if (preview3d) {
+        preview3d.clear();
+        previewHasMesh = false;
+        syncPreviewControls();
+        setPreviewOverlay(
+          'empty',
+          `Caricato: ${model.title}`,
+          autoCompile
+            ? 'Avvio compilazione in corso...'
+            : 'Premi "Compila" per generare e ispezionare il modello 3D.'
+        );
+      }
+
+      if (autoCompile) {
+        startCompile();
+      }
+    },
+  });
   setupInstallFlow();
   registerServiceWorker();
 

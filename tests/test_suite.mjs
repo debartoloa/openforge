@@ -11,10 +11,11 @@ import {
   validateScadClipboard,
   computeCompileKey,
 } from '../threeMF.js';
+import { filterCatalogModels, extractCategories } from '../gallery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.7.0';
+const EXPECTED_VERSION = 'v0.8.0';
 
 let passed = 0;
 let failed = 0;
@@ -87,7 +88,7 @@ function makeBinaryStl(tris) {
 }
 
 // 1. Controllo sintassi JS
-for (const file of ['app.js', 'worker.js', 'threeMF.js', 'preview3d.js', 'sw.js']) {
+for (const file of ['app.js', 'worker.js', 'threeMF.js', 'preview3d.js', 'gallery.js', 'sw.js']) {
   test(`Sintassi valida: ${file}`, () => {
     execFileSync(process.execPath, ['--check', path.join(ROOT, file)], { stdio: 'pipe' });
   });
@@ -102,6 +103,8 @@ test('Presenza file principali PWA', () => {
     'worker.js',
     'threeMF.js',
     'preview3d.js',
+    'gallery.js',
+    'models/catalog.json',
     'manifest.json',
     'sw.js',
     'README.md',
@@ -231,7 +234,9 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.7.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.8.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.8.0'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
@@ -291,6 +296,32 @@ test('computeCompileKey cambia ad ogni modifica del testo o dei font', () => {
   assert.notEqual(k1, k2);
   assert.notEqual(k1, k3);
   assert.equal(k1, computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5'));
+});
+
+test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD valida', () => {
+  const catalogPath = path.join(ROOT, 'models', 'catalog.json');
+  const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+  assert.ok(Array.isArray(catalog.models) && catalog.models.length >= 5, 'Almeno 5 modelli attesi');
+
+  const ids = new Set();
+  for (const m of catalog.models) {
+    assert.ok(m.id && !ids.has(m.id), `ID mancante o duplicato: ${m.id}`);
+    ids.add(m.id);
+    assert.ok(m.title && m.file && m.category, `Campi obbligatori mancanti in ${m.id}`);
+    const scadPath = path.join(ROOT, 'models', m.file);
+    assert.ok(fs.existsSync(scadPath), `File SCAD mancante in models/: ${m.file}`);
+    const content = fs.readFileSync(scadPath, 'utf8');
+    const check = validateScadClipboard(content);
+    assert.equal(check.valid, true, `File ${m.file} non riconosciuto come SCAD: ${check.reason}`);
+  }
+
+  const cats = extractCategories(catalog.models);
+  assert.equal(cats[0], 'Tutti');
+  assert.ok(cats.includes('Organizer') && cats.includes('Meccanica'));
+
+  assert.equal(filterCatalogModels(catalog.models, { category: 'Organizer' }).length, 1);
+  assert.equal(filterCatalogModels(catalog.models, { query: 'vape' }).length, 1);
+  assert.equal(filterCatalogModels(catalog.models, { query: 'traliccio' }).length, 2);
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);
