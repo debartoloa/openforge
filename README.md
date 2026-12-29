@@ -2,12 +2,13 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.6.2` (pre-release)
+**Versione corrente:** `v0.7.0` (pre-release)
 
 ## Funzionalità principali
 
 - **Zero override nascosti:** il codice scritto nell'editor viene passato integralmente a `openscad-wasm` senza flag `-D` nascosti e con una nuova istanza WASM pulita a ogni compilazione.
-- **Compilazione in Web Worker:** l'esecuzione di `openscad-wasm@0.0.4` avviene in un thread separato (`worker.js`), mantenendo la UI sempre reattiva.
+- **Compilazione in Web Worker con font nativi per `text()`:** `openscad-wasm@0.0.4` gira in un thread separato (`worker.js`) con `fontconfig` e i font **Liberation Sans / Mono 2.1.5** (`SIL OFL 1.1`) montati nel FS virtuale (`/fonts/fonts.conf`), più fallback automatico così `text()` non fallisce mai in silenzio.
+- **Chiave di compilazione & anti-mesh obsoleta:** ogni modifica al sorgente `.scad` o al testo calcola una nuova `compileKey` e invalida l'export precedente, impedendo di scaricare per errore una vecchia mesh.
 - **Doppia esportazione `.3mf` e `.stl` senza ricompilare:** una singola compilazione genera la mesh STL e impacchetta il `.3mf` via **JSZip** (`threeMF.js`); puoi scaricare entrambi i formati con lo stesso nome file impostato in UI.
 - **Anteprima 3D interattiva (Three.js + OrbitControls):** viewport Z-up con piano `Z = 0`, assi X/Y/Z, inquadramento automatico, illuminazione CAD dark sci-fi, linee spigoli e controlli rapidi **Centra**, **Griglia** e **Wireframe** — riutilizza la mesh già parsata senza ricompilare.
 - **Feedback asincrono & Log trasparente:** FSM esplicita con stati di attesa, spinner, pulsanti disabilitati durante il lavoro, banner di errore persistente con causa specifica (incluso numero di riga se presente) e console `stdout`/`stderr`.
@@ -29,6 +30,7 @@ openforge/
 ├── sw.js                   # Service Worker Network-First
 ├── start.bat / start.sh    # Script di avvio server locale cross-platform
 ├── assets/icons/           # Icone PWA PNG reali (192, 512, 180)
+├── assets/fonts/           # Liberation Fonts 2.1.5 (.ttf + OFL-LICENSE.txt) per text()
 ├── tests/                  # Suite test CLI automatici
 ├── README.md
 ├── CHANGELOG.md
@@ -53,4 +55,4 @@ Oppure su Linux/macOS/Git Bash: `./tests/run_all.sh`.
 
 ## Licenze di terze parti
 
-Vedi [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) per i dettagli su `openscad-wasm@0.0.4` (`GPL-2.0`), `JSZip@3.10.1` (`MIT`) e `three@0.170.0` (`MIT`).
+Vedi [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) per i dettagli su `openscad-wasm@0.0.4` (`GPL-2.0`), `JSZip@3.10.1` (`MIT`), `three@0.170.0` (`MIT`) e `Liberation Fonts 2.1.5` (`SIL OFL 1.1`).

@@ -9,11 +9,12 @@ import {
   sanitizeFilename,
   extractFilenameFromScad,
   validateScadClipboard,
+  computeCompileKey,
 } from '../threeMF.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.6.2';
+const EXPECTED_VERSION = 'v0.7.0';
 
 let passed = 0;
 let failed = 0;
@@ -230,7 +231,8 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.6.2'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.7.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
   assert.ok(appJs.includes('userRequestedReload'), 'app.js deve ricaricare solo su conferma utente');
@@ -259,6 +261,36 @@ test('Anteprima 3D Three.js configurata in index.html e preview3d.js', () => {
   assert.ok(html.includes('id="preview-canvas-host"'), 'Container viewport 3D mancante');
   assert.ok(previewJs.includes('OrbitControls'), 'OrbitControls mancante in preview3d.js');
   assert.ok(previewJs.includes('camera.up.set(0, 0, 1)'), 'Orientamento Z-up mancante');
+});
+
+test('Font Liberation TTF validi in assets/fonts/ e montaggio fontconfig in worker.js', () => {
+  const ttfSig = Buffer.from([0x00, 0x01, 0x00, 0x00]);
+  const expectedFonts = [
+    'LiberationSans-Regular.ttf',
+    'LiberationSans-Bold.ttf',
+    'LiberationSans-Italic.ttf',
+    'LiberationSans-BoldItalic.ttf',
+    'LiberationMono-Regular.ttf',
+  ];
+  for (const name of expectedFonts) {
+    const full = path.join(ROOT, 'assets', 'fonts', name);
+    assert.ok(fs.existsSync(full), `Font mancante: ${name}`);
+    const data = fs.readFileSync(full);
+    assert.ok(data.length > 100000, `Font troppo piccolo: ${name}`);
+    assert.ok(data.subarray(0, 4).equals(ttfSig), `Header TrueType non valido: ${name}`);
+  }
+  const workerJs = fs.readFileSync(path.join(ROOT, 'worker.js'), 'utf8');
+  assert.ok(workerJs.includes('/fonts/fonts.conf'), 'fonts.conf mancante in worker.js');
+  assert.ok(workerJs.includes('classifyStderrLine'), 'Classificazione stderr mancante in worker.js');
+});
+
+test('computeCompileKey cambia ad ogni modifica del testo o dei font', () => {
+  const k1 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5');
+  const k2 = computeCompileKey('text("VAPE DOCK 2");', 'liberation-2.1.5');
+  const k3 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.6');
+  assert.notEqual(k1, k2);
+  assert.notEqual(k1, k3);
+  assert.equal(k1, computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5'));
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);

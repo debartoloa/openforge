@@ -416,9 +416,30 @@ export function validateScadClipboard(rawText) {
   };
 }
 
+/**
+ * Calcola una chiave deterministica (dual FNV-1a 32-bit + lunghezza) sull'intero sorgente .scad
+ * e sulla firma dei font montati, evitando riutilizzi di mesh obsolete dopo modifiche al testo/parametri.
+ * @param {string} code
+ * @param {string} [fontSignature='liberation-2.1.5']
+ * @returns {string}
+ */
+export function computeCompileKey(code, fontSignature = 'liberation-2.1.5') {
+  const input = `${fontSignature}\u0000${String(code ?? '')}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + (i & 0xff);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}-${String(code ?? '').length}`;
+}
+
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.6.2');
+  const appName = escapeXml(options.appName || 'OpenForge v0.7.0');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>

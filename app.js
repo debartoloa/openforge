@@ -8,15 +8,16 @@ import {
   sanitizeFilename,
   extractFilenameFromScad,
   validateScadClipboard,
-} from './threeMF.js?v=0.6.2';
-import { createPreview3D } from './preview3d.js?v=0.6.2';
+  computeCompileKey,
+} from './threeMF.js?v=0.7.0';
+import { createPreview3D } from './preview3d.js?v=0.7.0';
 
-export const APP_VERSION = 'v0.6.2';
+export const APP_VERSION = 'v0.7.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.6.2 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.7.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -68,8 +69,10 @@ let currentState = AppState.BOOTING;
 let worker = null;
 let engineReady = false;
 let activeJobId = 0;
+let activeCompileKey = null;
+let workerFontSignature = 'liberation-2.1.5';
 let compileTimer = null;
-let lastCompiled = null; // { threeMfBlob, stlBlob }
+let lastCompiled = null; // { compileKey, threeMfBlob, stlBlob }
 let deferredInstallPrompt = null;
 let filenameManuallyEdited = false;
 let loadedFileBaseName = null;
@@ -344,7 +347,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.6.2', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.7.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -391,13 +394,22 @@ async function handleWorkerMessage(event) {
   }
 
   if (data.type === 'LOG') {
-    appendLog(data.level === 'stderr' ? 'stderr' : 'stdout', data.text);
+    const level =
+      data.level === 'error' ? 'error' : data.level === 'stderr' ? 'stderr' : 'stdout';
+    appendLog(level, data.text);
     return;
   }
 
   if (data.type === 'READY') {
     engineReady = true;
-    appendLog('success', 'Motore OpenSCAD WASM pronto (zero override attivi).');
+    if (data.fontSignature) {
+      workerFontSignature = data.fontSignature;
+    }
+    const fontNote =
+      typeof data.fontsLoaded === 'number' && data.fontsLoaded > 0
+        ? `${data.fontsLoaded} font Liberation montati`
+        : 'attenzione: nessun font montato';
+    appendLog('success', `Motore OpenSCAD WASM pronto (${fontNote}, zero override attivi).`);
     transitionTo(AppState.READY);
     return;
   }
@@ -422,7 +434,9 @@ async function handleWorkerMessage(event) {
 
   if (data.type === 'COMPILED') {
     clearCompileTimer();
-    if (data.jobId !== activeJobId) return;
+    if (data.jobId !== activeJobId || (data.compileKey && data.compileKey !== activeCompileKey)) {
+      return;
+    }
 
     const baseName = sanitizeFilename(el.outputName.value);
     const out3mf = `${baseName}.3mf`;
@@ -437,7 +451,7 @@ async function handleWorkerMessage(event) {
         appName: `OpenForge ${APP_VERSION}`,
       });
 
-      lastCompiled = { threeMfBlob, stlBlob };
+      lastCompiled = { compileKey: data.compileKey || activeCompileKey, threeMfBlob, stlBlob };
       updateMeshSummary(stats, stlBlob.size, data.durationMs);
 
       // Aggiorna anteprima 3D riutilizzando meshData già parsata (errori WebGL non bloccano il download)
@@ -454,14 +468,31 @@ async function handleWorkerMessage(event) {
         }
       }
 
+      const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+      const fontWarnings = warnings.filter((w) => w.category === 'font');
+      if (fontWarnings.length > 0) {
+        appendLog(
+          'error',
+          `Attenzione font (${fontWarnings.length}): verifica i dettagli nella Console — un font o glifo potrebbe mancare.`
+        );
+      } else if (warnings.length > 0) {
+        appendLog(
+          'stderr',
+          `Compilazione completata con ${warnings.length} avvisi OpenSCAD (vedi Console sopra).`
+        );
+      }
+
       appendLog(
         'success',
         `Compilazione completata: pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
       );
 
       transitionTo(AppState.SUCCESS, {
-        label: 'Compilazione completata',
-        sub: `File pronti: usa "Scarica .3MF" o "Scarica .STL" quando vuoi.`,
+        label: warnings.length > 0 ? `Compilato con ${warnings.length} avvisi` : 'Compilazione completata',
+        sub:
+          warnings.length > 0
+            ? 'Controlla i warning nella Console prima di stampare.'
+            : 'File pronti: usa "Scarica .3MF" o "Scarica .STL" quando vuoi.',
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -521,8 +552,11 @@ function startCompile() {
 
   activeJobId += 1;
   const jobId = activeJobId;
+  const compileKey = computeCompileKey(code, workerFontSignature);
+  activeCompileKey = compileKey;
+  lastCompiled = null; // Invalida eventuali file della compilazione precedente
   transitionTo(AppState.COMPILING);
-  appendLog('info', `Avvio compilazione #${jobId} (${sanitizeFilename(el.outputName.value)}.3mf)...`);
+  appendLog('info', `Avvio compilazione #${jobId} [${compileKey.slice(0, 8)}] (${sanitizeFilename(el.outputName.value)}.3mf)...`);
 
   compileTimer = setTimeout(() => {
     appendLog('error', `Timeout compilazione superato (${COMPILE_TIMEOUT_MS / 1000}s). Riavvio worker consigliato.`);
@@ -537,7 +571,27 @@ function startCompile() {
     type: 'COMPILE',
     code,
     jobId,
+    compileKey,
   });
+}
+
+/**
+ * Invalida la mesh/export precedente se il sorgente attuale è diverso da quello compilato.
+ */
+function invalidateCompiledIfChanged() {
+  if (!lastCompiled) return;
+  const currentKey = computeCompileKey(el.editor.value, workerFontSignature);
+  if (lastCompiled.compileKey !== currentKey) {
+    lastCompiled = null;
+    el.btnDownload3mf.disabled = true;
+    el.btnDownloadStl.disabled = true;
+    if (currentState === AppState.SUCCESS) {
+      transitionTo(AppState.READY, {
+        label: 'Codice modificato',
+        sub: 'Premi "Compila" per rigenerare anteprima, .3MF e .STL aggiornati.',
+      });
+    }
+  }
 }
 
 /**
@@ -553,6 +607,7 @@ async function loadScadFile(file) {
     el.outputName.value = loadedFileBaseName;
     updateEditorStats();
     persistEditorState();
+    invalidateCompiledIfChanged();
     hideErrorBanner();
     appendLog('info', `Caricato file "${file.name}" (${formatBytes(file.size)}).`);
   } catch (err) {
@@ -808,6 +863,7 @@ function bindEvents() {
     updateEditorStats();
     syncAutoFilename();
     persistEditorState();
+    invalidateCompiledIfChanged();
   });
 
   // Supporto tasto Tab dentro la textarea
@@ -893,6 +949,7 @@ function bindEvents() {
     updateEditorStats();
     syncAutoFilename();
     persistEditorState();
+    invalidateCompiledIfChanged();
     hideErrorBanner();
 
     if (preview3d) {
@@ -917,6 +974,7 @@ function bindEvents() {
     updateEditorStats();
     syncAutoFilename();
     persistEditorState();
+    invalidateCompiledIfChanged();
     if (preview3d) {
       preview3d.clear();
       previewHasMesh = false;

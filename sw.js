@@ -4,20 +4,25 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const SW_VERSION = 'v0.6.2';
+const SW_VERSION = 'v0.7.0';
 const CACHE_NAME = `openforge-${SW_VERSION}`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.6.2',
-  './app.js?v=0.6.2',
-  './threeMF.js?v=0.6.2',
-  './preview3d.js?v=0.6.2',
-  './worker.js?v=0.6.2',
+  './style.css?v=0.7.0',
+  './app.js?v=0.7.0',
+  './threeMF.js?v=0.7.0',
+  './preview3d.js?v=0.7.0',
+  './worker.js?v=0.7.0',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
+  './assets/fonts/LiberationSans-Regular.ttf',
+  './assets/fonts/LiberationSans-Bold.ttf',
+  './assets/fonts/LiberationSans-Italic.ttf',
+  './assets/fonts/LiberationSans-BoldItalic.ttf',
+  './assets/fonts/LiberationMono-Regular.ttf',
 ];
 
 self.addEventListener('install', (event) => {

@@ -17,3 +17,8 @@ OpenForge carica via CDN le seguenti librerie open source senza includerne i sor
 - **Origine:** `https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js` e `examples/jsm/controls/OrbitControls.js`
 - **Licenza:** **MIT License**
 - **Uso:** Rendering WebGL e navigazione 3D interattiva (orbit, zoom, pan) nell'anteprima del modello compilato (`preview3d.js`).
+
+## Liberation Fonts (`2.1.5`)
+- **Origine:** `https://github.com/liberationfonts/liberation-fonts` (file `.ttf` inclusi in `assets/fonts/` insieme a `OFL-LICENSE.txt`)
+- **Licenza:** **SIL Open Font License 1.1 (`OFL-1.1`)**
+- **Uso:** Montati nel filesystem virtuale Emscripten (`/fonts` + `fonts.conf`) dentro `worker.js` per il supporto nativo del nodo OpenSCAD `text()` (Regular, Bold, Italic, BoldItalic, Mono) anche offline.

@@ -2,6 +2,16 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.7.0] - 2026-12-29
+
+### Fixed
+- Risolto il bug per cui il nodo OpenSCAD `text()` spariva silenziosamente nell'anteprima 3D e negli export `.stl`/`.3mf`: `openscad-wasm@0.0.4` ha `fontconfig` attivo ma senza `fonts.conf` né font `.ttf` montati nel FS virtuale.
+
+### Added
+- Inclusi localmente i font **Liberation Fonts 2.1.5** (`SIL OFL 1.1`) in `assets/fonts/` (`LiberationSans` Regular/Bold/Italic/BoldItalic + `LiberationMono-Regular`), precachati da `sw.js` e montati automaticamente in `/fonts` + `/fonts/fonts.conf` (con alias `sans-serif`/`Arial`/`Helvetica`/`monospace` e fallback catch-all `Liberation Sans`) a ogni compilazione in `worker.js`.
+- Classificazione intelligente `stderr` in `worker.js` (`classifyStderrLine`): declassa il rumore benigno WASM (es. `Could not initialize localization`) e mette in chiara evidenza eventuali warning/errori su font, glifi mancanti o booleane degeneri.
+- Chiave di compilazione deterministica `computeCompileKey(code, fontSignature)` in `threeMF.js` + invalidazione automatica della mesh/export precedente in `app.js` a ogni modifica del sorgente `.scad`.
+
 ## [0.6.2] - 2026-12-29
 
 ### Changed
