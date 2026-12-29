@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.6.0] - 2026-12-29
+
+### Added
+- Pulsante **Pulisci & Incolla** nella toolbar dell'editor: legge gli appunti, verifica in modo euristico che il contenuto sia compatibile con OpenSCAD (`validateScadClipboard()` in `threeMF.js`) **prima** di svuotare l'editor, preserva il codice esistente in caso di contenuto non valido o permessi negati e aggiorna automaticamente il nome file.
+
 ## [0.5.3] - 2026-12-26
 
 ### Fixed

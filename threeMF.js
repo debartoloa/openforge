@@ -255,9 +255,102 @@ export function extractFilenameFromScad(code, fallback = 'Untitled') {
   return fallback;
 }
 
+/**
+ * Verifica in modo euristico se un testo degli appunti è compatibile con un listato OpenSCAD (.scad).
+ * Restituisce `{ valid: boolean, reason: string }`.
+ * @param {string} rawText
+ * @returns {{ valid: boolean, reason: string }}
+ */
+export function validateScadClipboard(rawText) {
+  if (typeof rawText !== 'string' || rawText.trim().length === 0) {
+    return {
+      valid: false,
+      reason: 'Gli appunti sono vuoti.',
+    };
+  }
+
+  const text = rawText.trim();
+
+  // Esclude URL isolati
+  if (/^https?:\/\/\S+$/i.test(text)) {
+    return {
+      valid: false,
+      reason: 'Gli appunti contengono un URL, non un listato OpenSCAD.',
+    };
+  }
+
+  // Esclude documenti HTML / XML / SVG
+  if (/^(?:<!doctype\s+html|<html|<body|<head|<div|<span|<svg|<\?xml)/i.test(text)) {
+    return {
+      valid: false,
+      reason: 'Gli appunti contengono HTML/XML/SVG, non codice OpenSCAD.',
+    };
+  }
+
+  // Esclude JSON puro
+  if (
+    (text.startsWith('{') && text.endsWith('}')) ||
+    (text.startsWith('[') && text.endsWith(']'))
+  ) {
+    try {
+      JSON.parse(text);
+      return {
+        valid: false,
+        reason: 'Gli appunti contengono dati JSON, non codice OpenSCAD.',
+      };
+    } catch {
+      // Non è JSON valido, continua il controllo OpenSCAD
+    }
+  }
+
+  // Esclude chiaramente altri linguaggi comuni
+  const nonScadPatterns = [
+    { re: /\b(?:console\.log|document\.getElementById|window\.addEventListener)\s*\(/, label: 'JavaScript' },
+    { re: /^\s*(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=/m, label: 'JavaScript/TypeScript' },
+    { re: /^\s*(?:def\s+[a-zA-Z_]\w*\s*\(|from\s+[\w.]+\s+import\s+)/m, label: 'Python' },
+    { re: /^\s*(?:SELECT|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/im, label: 'SQL' },
+  ];
+  for (const { re, label } of nonScadPatterns) {
+    if (re.test(text)) {
+      return {
+        valid: false,
+        reason: `Il contenuto sembra codice ${label}, non OpenSCAD (.scad).`,
+      };
+    }
+  }
+
+  // Segnali tipici OpenSCAD: primitive, trasformazioni, booleane, moduli e variabili speciali
+  const scadKeywordCallRe =
+    /\b(?:cube|sphere|cylinder|polyhedron|square|circle|polygon|union|difference|intersection|hull|minkowski|translate|rotate|scale|mirror|multmatrix|color|offset|linear_extrude|rotate_extrude|projection|render|resize|surface|echo|assert|import)\s*\(/;
+  const scadDeclRe = /^\s*(?:module|function)\s+[a-zA-Z_]\w*\s*\(/m;
+  const scadIncludeRe = /^\s*(?:include|use)\s*<[^>]+>/m;
+  const scadSpecialVarRe = /\$f[nas]\s*=/;
+  const scadAssignmentRe = /^\s*[a-zA-Z_]\w*\s*=\s*[^;=\n]+;/m;
+
+  const hasKeywordCall = scadKeywordCallRe.test(text);
+  const hasDecl = scadDeclRe.test(text);
+  const hasInclude = scadIncludeRe.test(text);
+  const hasSpecialVar = scadSpecialVarRe.test(text);
+  const hasAssignment = scadAssignmentRe.test(text);
+
+  if (hasKeywordCall || hasDecl || hasInclude || hasSpecialVar) {
+    return { valid: true, reason: 'Codice OpenSCAD rilevato.' };
+  }
+
+  if (hasAssignment && (text.includes(';') || text.includes('//') || text.includes('/*'))) {
+    return { valid: true, reason: 'Assegnazioni OpenSCAD rilevate.' };
+  }
+
+  return {
+    valid: false,
+    reason:
+      'Il contenuto degli appunti non sembra un listato OpenSCAD valido (nessuna primitiva, modulo, include o assegnazione rilevata).',
+  };
+}
+
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.5.3');
+  const appName = escapeXml(options.appName || 'OpenForge v0.6.0');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>

@@ -7,13 +7,14 @@ import {
   create3mfBlob,
   sanitizeFilename,
   extractFilenameFromScad,
-} from './threeMF.js?v=0.5.3';
-import { createPreview3D } from './preview3d.js?v=0.5.3';
+  validateScadClipboard,
+} from './threeMF.js?v=0.6.0';
+import { createPreview3D } from './preview3d.js?v=0.6.0';
 
-export const APP_VERSION = 'v0.5.3';
+export const APP_VERSION = 'v0.6.0';
 const COMPILE_TIMEOUT_MS = 90000;
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.5.3 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.6.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -91,6 +92,7 @@ const el = {
   fileInput: document.getElementById('file-input'),
   btnLoadFile: document.getElementById('btn-load-file'),
   btnExample: document.getElementById('btn-example'),
+  btnClearPaste: document.getElementById('btn-clear-paste'),
   btnClear: document.getElementById('btn-clear'),
 
   outputName: document.getElementById('output-filename'),
@@ -325,7 +327,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.5.3', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.6.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -839,6 +841,61 @@ function bindEvents() {
     syncAutoFilename();
     hideErrorBanner();
     appendLog('info', 'Caricato esempio "cubo_smussato_test.scad".');
+  });
+
+  el.btnClearPaste?.addEventListener('click', async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      const msg =
+        'Lettura appunti non supportata in questo browser o contesto (richiede HTTPS o localhost).';
+      appendLog('error', msg);
+      showErrorBanner('Impossibile leggere gli appunti', msg);
+      return;
+    }
+
+    let clipboardText = '';
+    try {
+      clipboardText = await navigator.clipboard.readText();
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      const msg = `Permesso di lettura degli appunti negato o non disponibile. (${detail})`;
+      appendLog('error', msg);
+      showErrorBanner(
+        'Accesso agli appunti negato',
+        `${msg}\nL'editor esistente non è stato modificato. Puoi incollare manualmente con Ctrl+V.`
+      );
+      return;
+    }
+
+    const check = validateScadClipboard(clipboardText);
+    if (!check.valid) {
+      appendLog('stderr', `Pulisci & Incolla annullato: ${check.reason}`);
+      showErrorBanner(
+        'Contenuto degli appunti non compatibile con OpenSCAD',
+        `${check.reason}\nL'editor esistente è stato mantenuto intatto.`
+      );
+      return;
+    }
+
+    loadedFileBaseName = null;
+    filenameManuallyEdited = false;
+    el.editor.value = clipboardText;
+    updateEditorStats();
+    syncAutoFilename();
+    hideErrorBanner();
+
+    if (preview3d) {
+      preview3d.clear();
+      previewHasMesh = false;
+      syncPreviewControls();
+      setPreviewOverlay(
+        'empty',
+        'Nuovo codice incollato',
+        'Premi "Compila" per generare e ispezionare il modello 3D.'
+      );
+    }
+
+    const detectedName = el.outputName.value || 'Untitled';
+    appendLog('success', `Pulisci & Incolla completato (${check.reason} Nome file: ${detectedName}).`);
   });
 
   el.btnClear.addEventListener('click', () => {

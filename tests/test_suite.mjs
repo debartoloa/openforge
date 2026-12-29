@@ -3,11 +3,17 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseStl, build3mfXml, sanitizeFilename, extractFilenameFromScad } from '../threeMF.js';
+import {
+  parseStl,
+  build3mfXml,
+  sanitizeFilename,
+  extractFilenameFromScad,
+  validateScadClipboard,
+} from '../threeMF.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.5.3';
+const EXPECTED_VERSION = 'v0.6.0';
 
 let passed = 0;
 let failed = 0;
@@ -209,13 +215,25 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.5.3'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.6.0'), 'preview3d.js mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
   assert.ok(appJs.includes('userRequestedReload'), 'app.js deve ricaricare solo su conferma utente');
   assert.ok(appJs.includes('visibilitychange'), 'app.js deve controllare su visibilitychange');
   assert.ok(appJs.includes('controllerchange'), 'app.js deve ricaricare su controllerchange');
   assert.ok(html.includes('id="update-toast"'), 'Toast aggiornamento mancante in index.html');
+});
+
+test('validateScadClipboard: accetta OpenSCAD valido e rifiuta non-SCAD', () => {
+  assert.equal(validateScadClipboard('cube([10, 10, 10]);').valid, true);
+  assert.equal(validateScadClipboard('// pezzo.scad\n$fn = 32;\ndifference() { cylinder(h=10, r=5); }').valid, true);
+  assert.equal(validateScadClipboard('x = 10;\ny = 20;').valid, true);
+  assert.equal(validateScadClipboard('').valid, false);
+  assert.equal(validateScadClipboard('https://example.com/file.scad').valid, false);
+  assert.equal(validateScadClipboard('{"name": "test", "size": 10}').valid, false);
+  assert.equal(validateScadClipboard('<html><body>Ciao</body></html>').valid, false);
+  assert.equal(validateScadClipboard('const x = 10; console.log(x);').valid, false);
+  assert.equal(validateScadClipboard('Ciao, questo è un testo normale negli appunti.').valid, false);
 });
 
 test('Anteprima 3D Three.js configurata in index.html e preview3d.js', () => {
