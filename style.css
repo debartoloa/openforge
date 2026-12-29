@@ -1,19 +1,19 @@
 /* SCAD2MF v0.1.0 — Dark Sci-Fi / High-Tech Design System */
 :root {
-  --bg-deep: #070b14;
-  --bg-surface: #0f172a;
-  --bg-elevated: #162033;
-  --bg-input: #090f1d;
-  --border-subtle: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(34, 211, 238, 0.42);
+  --bg-deep: #050914;
+  --bg-surface: #0b1222;
+  --bg-elevated: #121d33;
+  --bg-input: #070d1b;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.48);
 
-  --text-primary: #f1f5f9;
+  --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
-  --accent-cyan: #06b6d4;
-  --accent-cyan-bright: #22d3ee;
-  --accent-cyan-glow: rgba(6, 182, 212, 0.35);
+  --accent-cyan: #0ea5e9;
+  --accent-cyan-bright: #38bdf8;
+  --accent-cyan-glow: rgba(56, 189, 248, 0.38);
 
   --accent-amber: #f59e0b;
   --accent-amber-bg: rgba(245, 158, 11, 0.12);
@@ -109,11 +109,158 @@ textarea {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(145deg, rgba(34, 211, 238, 0.16), rgba(6, 182, 212, 0.06));
-  border: 1px solid var(--border-strong);
-  color: var(--accent-cyan-bright);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.14));
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  box-shadow: 0 0 18px -4px rgba(16, 185, 129, 0.42);
+  color: #34d399;
   flex-shrink: 0;
+}
+
+/* Barra navigazione centrale a pillole stile Board2CAD */
+.nav-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(9, 15, 29, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+  white-space: nowrap;
+}
+
+.nav-pill:hover {
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.nav-pill.active {
+  color: #04131c;
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  box-shadow: 0 6px 18px -4px rgba(56, 189, 248, 0.58);
+  font-weight: 700;
+}
+
+.nav-pill.active .gallery-count-badge {
+  color: #04131c;
+  background: rgba(4, 19, 28, 0.16);
+  border-color: rgba(4, 19, 28, 0.28);
+}
+
+/* Vista pagina & Hero Command Banner stile Board2CAD */
+.page-view {
+  flex: 1;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 18px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-view[hidden] {
+  display: none;
+}
+
+.hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.14), transparent 46%),
+    linear-gradient(135deg, rgba(13, 22, 41, 0.96) 0%, rgba(8, 14, 28, 0.98) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  box-shadow: 0 14px 36px -14px rgba(2, 6, 23, 0.9), inset 0 1px 0 rgba(125, 211, 252, 0.12);
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hero-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--accent-cyan-bright);
+  text-transform: uppercase;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.hero-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  max-width: 68ch;
+}
+
+.hero-desc strong {
+  color: var(--text-primary);
+}
+
+.hero-desc code {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan-bright);
+}
+
+.state-card-inline {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  max-width: 560px;
+  background: rgba(5, 9, 20, 0.65);
+}
+
+.hero-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, 100%);
+  flex-shrink: 0;
+}
+
+.hero-filename .filename-input {
+  min-height: 40px;
+  font-size: 0.86rem;
+}
+
+.btn-hero-pill {
+  width: auto;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
 }
 
 .brand-text {
@@ -230,13 +377,9 @@ textarea {
 
 /* Main workspace responsive */
 .workspace {
-  flex: 1;
   width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 18px 20px 28px;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.95fr);
   gap: 18px;
   align-items: start;
 }
@@ -960,10 +1103,10 @@ textarea {
 .preview-viewport {
   position: relative;
   width: 100%;
-  height: 320px;
+  height: 400px;
   background:
-    radial-gradient(circle at 50% 42%, rgba(6, 182, 212, 0.1), transparent 62%),
-    #060a12;
+    radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.12), transparent 62%),
+    #050914;
   overflow: hidden;
 }
 
@@ -1098,109 +1241,60 @@ textarea {
   display: none;
 }
 
-/* Modale Galleria Modelli SCAD */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
+/* Galleria Modelli full-page stile Board2CAD */
+.gallery-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gallery-search-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(2, 6, 23, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.modal-backdrop[hidden] {
-  display: none;
-}
-
-.modal-backdrop.visible {
-  opacity: 1;
-}
-
-.modal-panel {
-  width: min(860px, 100%);
-  max-height: min(86vh, 780px);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.99), rgba(9, 15, 29, 0.99));
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 24px 60px -12px rgba(2, 6, 23, 0.95), 0 0 28px -8px rgba(6, 182, 212, 0.35);
-  overflow: hidden;
-  transform: translateY(14px) scale(0.985);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.modal-backdrop.visible .modal-panel {
-  transform: translateY(0) scale(1);
-}
-
-.modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: rgba(22, 32, 51, 0.55);
-}
-
-.modal-title-group {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.modal-subtitle {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.modal-subtitle code {
-  font-family: var(--font-mono);
-  color: var(--accent-cyan-bright);
-}
-
-.modal-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: rgba(9, 15, 29, 0.6);
+  flex-wrap: wrap;
 }
 
 .gallery-search-wrap {
+  flex: 1;
+  min-width: 240px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: var(--bg-input);
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(11, 18, 34, 0.92);
   color: var(--text-secondary);
 }
 
 .gallery-search-wrap:focus-within {
   border-color: var(--accent-cyan-bright);
-  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.16);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
 }
 
 .gallery-search-input {
   flex: 1;
   min-width: 0;
-  min-height: 42px;
+  min-height: 46px;
   border: 0;
   background: transparent;
   color: var(--text-primary);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   outline: none;
+}
+
+.gallery-total-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-cyan-bright);
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
 }
 
 .gallery-categories {
@@ -1209,19 +1303,16 @@ textarea {
   gap: 8px;
 }
 
-.gallery-chip.active {
-  border-color: var(--border-strong);
-  background: rgba(6, 182, 212, 0.18);
-  color: var(--accent-cyan-bright);
+.gallery-chip {
+  border-radius: 999px;
+  padding: 0 16px;
 }
 
-.modal-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.gallery-chip.active {
+  border-color: var(--accent-cyan-bright);
+  background: rgba(14, 165, 233, 0.2);
+  color: #e0f2fe;
+  box-shadow: 0 0 14px -4px rgba(56, 189, 248, 0.45);
 }
 
 .gallery-state {
@@ -1230,12 +1321,12 @@ textarea {
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 18px 14px;
-  border-radius: var(--radius-md);
+  padding: 20px 14px;
+  border-radius: 14px;
   border: 1px solid var(--border-subtle);
-  background: var(--bg-input);
+  background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
 }
 
 .gallery-state[hidden] {
@@ -1250,24 +1341,24 @@ textarea {
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .gallery-card {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(13, 21, 38, 0.98), rgba(8, 13, 25, 0.98));
+  border: 1px solid rgba(148, 163, 184, 0.18);
   overflow: hidden;
-  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .gallery-card:hover {
-  border-color: rgba(34, 211, 238, 0.5);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px -12px rgba(6, 182, 212, 0.35);
+  border-color: rgba(56, 189, 248, 0.55);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -14px rgba(14, 165, 233, 0.38);
 }
 
 .gallery-thumb-wrap {
@@ -1275,8 +1366,8 @@ textarea {
   width: 100%;
   aspect-ratio: 16 / 10;
   background:
-    radial-gradient(circle at 50% 45%, rgba(6, 182, 212, 0.14), transparent 65%),
-    #060a12;
+    radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), transparent 65%),
+    #050914;
   border-bottom: 1px solid var(--border-subtle);
   overflow: hidden;
 }
@@ -1290,7 +1381,7 @@ textarea {
   font-family: var(--font-mono);
   font-size: 1.4rem;
   font-weight: 700;
-  color: rgba(34, 211, 238, 0.3);
+  color: rgba(56, 189, 248, 0.3);
 }
 
 .gallery-thumb-img {
@@ -1298,18 +1389,18 @@ textarea {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.25s ease;
+  transition: transform 0.28s ease;
 }
 
 .gallery-card:hover .gallery-thumb-img {
-  transform: scale(1.03);
+  transform: scale(1.04);
 }
 
 .gallery-card-top {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
+  top: 10px;
+  left: 10px;
+  right: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1320,45 +1411,65 @@ textarea {
 .gallery-card-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px 14px;
+  gap: 10px;
+  padding: 14px 16px 16px;
   flex: 1;
 }
 
+/* Pillola categoria ambra + stato verde smeraldo (stile Board2CAD) */
 .gallery-cat-pill {
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent-cyan-bright);
-  background: rgba(7, 11, 20, 0.8);
-  border: 1px solid rgba(34, 211, 238, 0.38);
+  letter-spacing: 0.03em;
+  color: #fbbf24;
+  background: rgba(120, 53, 15, 0.55);
+  border: 1px solid rgba(245, 158, 11, 0.52);
   backdrop-filter: blur(6px);
 }
 
-.gallery-dim-pill {
-  padding: 2px 8px;
+.gallery-status-pill {
+  padding: 3px 10px;
   border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-primary);
-  background: rgba(7, 11, 20, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.26);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(6, 78, 59, 0.62);
+  border: 1px solid rgba(16, 185, 129, 0.48);
   backdrop-filter: blur(6px);
 }
 
 .gallery-card-title {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 1.04rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.gallery-card-file {
+.gallery-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gallery-dim-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 0.74rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+}
+
+.gallery-card-file {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--text-muted);
   word-break: break-all;
 }
@@ -1366,9 +1477,9 @@ textarea {
 .gallery-card-desc {
   margin: 0;
   flex: 1;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .gallery-tags {
@@ -1395,16 +1506,37 @@ textarea {
 
 .btn-gallery-compile {
   color: #04131c;
-  background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
-  border-color: rgba(165, 243, 252, 0.6);
+  background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+  border-color: rgba(186, 230, 253, 0.65);
   font-weight: 700;
 }
 
 .btn-gallery-compile:hover:not(:disabled) {
-  background: linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #7dd3fc 0%, #0ea5e9 100%);
+}
+
+@media (max-width: 1080px) {
+  .hero-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-controls {
+    width: 100%;
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 720px) {
+  .nav-dock {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
   .gallery-grid {
     grid-template-columns: 1fr;
   }

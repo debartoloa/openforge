@@ -67,8 +67,11 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
   const canCompile = typeof isEngineReady === 'function' ? isEngineReady : () => false;
 
   const dom = {
+    tabStudio: document.getElementById('tab-studio'),
+    viewStudio: document.getElementById('view-studio'),
     openBtn: document.getElementById('btn-gallery'),
     countBadge: document.getElementById('gallery-count-badge'),
+    totalPill: document.getElementById('gallery-total-pill'),
     modal: document.getElementById('gallery-modal'),
     closeBtn: document.getElementById('btn-gallery-close'),
     searchInput: document.getElementById('gallery-search'),
@@ -101,12 +104,16 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
   }
 
   function updateCountBadge() {
-    if (!dom.countBadge) return;
-    if (models.length > 0) {
-      dom.countBadge.textContent = String(models.length);
-      dom.countBadge.hidden = false;
-    } else {
-      dom.countBadge.hidden = true;
+    if (dom.countBadge) {
+      if (models.length > 0) {
+        dom.countBadge.textContent = String(models.length);
+        dom.countBadge.hidden = false;
+      } else {
+        dom.countBadge.hidden = true;
+      }
+    }
+    if (dom.totalPill) {
+      dom.totalPill.textContent = `Repo GitHub (${models.length})`;
     }
   }
 
@@ -196,9 +203,9 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       catBadge.className = 'gallery-cat-pill';
       catBadge.textContent = model.category || 'Modello';
 
-      const dimBadge = document.createElement('span');
-      dimBadge.className = 'gallery-dim-pill';
-      dimBadge.textContent = model.dimensions || '—';
+      const statusBadge = document.createElement('span');
+      statusBadge.className = 'gallery-status-pill';
+      statusBadge.textContent = 'Pronto 3MF · STL';
 
       if (model.preview) {
         const img = document.createElement('img');
@@ -218,7 +225,7 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
 
       const top = document.createElement('div');
       top.className = 'gallery-card-top';
-      top.append(catBadge, dimBadge);
+      top.append(catBadge, statusBadge);
       thumbWrap.appendChild(top);
 
       const cardBody = document.createElement('div');
@@ -228,9 +235,18 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       title.className = 'gallery-card-title';
       title.textContent = model.title;
 
+      const metaRow = document.createElement('div');
+      metaRow.className = 'gallery-meta-row';
+
+      const dimBadge = document.createElement('span');
+      dimBadge.className = 'gallery-dim-pill';
+      dimBadge.textContent = model.dimensions || '—';
+
       const fileCode = document.createElement('code');
       fileCode.className = 'gallery-card-file';
       fileCode.textContent = model.file;
+
+      metaRow.append(dimBadge, fileCode);
 
       const desc = document.createElement('p');
       desc.className = 'gallery-card-desc';
@@ -257,7 +273,7 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       btnLoad.type = 'button';
       btnLoad.className = 'btn btn-secondary btn-compact';
       btnLoad.disabled = isBusy;
-      btnLoad.textContent = isThisLoading ? 'Caricamento...' : 'Carica';
+      btnLoad.textContent = isThisLoading ? 'Caricamento...' : 'Apri in Editor';
       btnLoad.addEventListener('click', () => selectModel(model, false));
 
       const btnLoadCompile = document.createElement('button');
@@ -271,7 +287,7 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       btnLoadCompile.addEventListener('click', () => selectModel(model, true));
 
       actions.append(btnLoad, btnLoadCompile);
-      cardBody.append(title, fileCode, desc, tagsWrap, actions);
+      cardBody.append(title, metaRow, desc, tagsWrap, actions);
       card.append(thumbWrap, cardBody);
       dom.grid.appendChild(card);
     }
@@ -309,12 +325,24 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
     }
   }
 
+  function setActiveView(view) {
+    const showGallery = view === 'gallery';
+    if (dom.viewStudio) dom.viewStudio.hidden = showGallery;
+    if (dom.modal) dom.modal.hidden = !showGallery;
+
+    if (dom.tabStudio) {
+      dom.tabStudio.classList.toggle('active', !showGallery);
+      dom.tabStudio.setAttribute('aria-pressed', String(!showGallery));
+    }
+    if (dom.openBtn) {
+      dom.openBtn.classList.toggle('active', showGallery);
+      dom.openBtn.setAttribute('aria-pressed', String(showGallery));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function openModal() {
-    if (!dom.modal) return;
-    dom.modal.hidden = false;
-    requestAnimationFrame(() => {
-      dom.modal.classList.add('visible');
-    });
+    setActiveView('gallery');
     loadCatalog(false);
     if (catalogLoaded) {
       renderGrid();
@@ -322,23 +350,14 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
   }
 
   function closeModal() {
-    if (!dom.modal) return;
-    dom.modal.classList.remove('visible');
-    setTimeout(() => {
-      if (!dom.modal.classList.contains('visible')) {
-        dom.modal.hidden = true;
-      }
-    }, 220);
+    setActiveView('studio');
   }
 
   function bindEvents() {
     dom.openBtn?.addEventListener('click', openModal);
+    dom.tabStudio?.addEventListener('click', closeModal);
     dom.closeBtn?.addEventListener('click', closeModal);
     dom.retryBtn?.addEventListener('click', () => loadCatalog(true));
-
-    dom.modal?.addEventListener('click', (event) => {
-      if (event.target === dom.modal) closeModal();
-    });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && dom.modal && !dom.modal.hidden) {

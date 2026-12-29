@@ -2,6 +2,15 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.10.0] - 2026-12-29
+
+### Changed
+- Restyling visivo completo dell'interfaccia (**Studio 3D & .SCAD** + **Galleria Modelli**):
+  - Header sticky con barra di navigazione centrale a pillole (`Studio 3D & .SCAD` / `Galleria Modelli`) e icona brand con glow smeraldo/ciano.
+  - Nuovo **Hero Command Banner** in cima allo Studio con nome file, stato FSM integrato e pulsanti **Compila**, **Scarica .3MF** e **Scarica .STL** subito accessibili above-the-fold.
+  - Viewport **Anteprima 3D** ampliato (`400px`) come protagonista della colonna destra.
+  - **Galleria Modelli** promossa a vista dedicata a pagina intera (3 colonne su desktop) con pillole categoria ambra, badge stato smeraldo e badge dimensioni monospace ciano.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added
