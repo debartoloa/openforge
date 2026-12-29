@@ -211,8 +211,38 @@ export function sanitizeFilename(raw, fallback = 'Untitled') {
 }
 
 /**
- * Estrae automaticamente il nome file da un riferimento `.scad` nelle prime righe di commento.
- * Esempi supportati: `// nome_file.scad`, `// File: nome_file.scad`, `/* path/nome_file.scad *\/`.
+ * Pulisce e tronca un testo libero estratto dai commenti per usarlo come nome file sicuro.
+ * @param {string} text
+ * @param {number} [maxLen=48]
+ * @returns {string}
+ */
+function normalizeTitleCandidate(text, maxLen = 48) {
+  let cleaned = String(text ?? '')
+    .replace(/\*\/$/g, '')
+    .replace(/^\*+\s*/, '')
+    .replace(/\([^)]*\)/g, ' ') // rimuove note tra parentesi (es. unità o misure)
+    .replace(/\s+(?:—|–|\|)\s+.+$/, '') // mantiene solo la parte principale prima del separatore
+    .replace(/\s+-\s+.+$/, (match, offset) => (offset >= 4 ? '' : match))
+    .replace(/[.,;:!?'"`]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (cleaned.length > maxLen) {
+    const cut = cleaned.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(' ');
+    cleaned = (lastSpace >= 12 ? cut.slice(0, lastSpace) : cut).trim();
+  }
+
+  return cleaned;
+}
+
+/**
+ * Estrae automaticamente un nome file dalle prime righe di commento di un `.scad`.
+ * Priorità:
+ *   1) Riferimento esplicito `.scad` (es. `// nome_file.scad`, `// File: nome_file.scad`).
+ *   2) Etichetta titolo/nome/modello/pezzo (es. `// Titolo: Supporto parete`, `// Pezzo A: ...`).
+ *   3) Prima riga di commento descrittiva utile (ignorando separatori, licenze, autore, data, TODO).
+ *   4) Fallback (`'Untitled'`).
  * @param {string} code
  * @param {string} [fallback='Untitled']
  * @returns {string}
@@ -224,6 +254,7 @@ export function extractFilenameFromScad(code, fallback = 'Untitled') {
 
   const lines = code.split(/\r?\n/).slice(0, 15);
   let inBlockComment = false;
+  const commentLines = [];
 
   for (const line of lines) {
     const trimmed = line.trim();
@@ -231,24 +262,61 @@ export function extractFilenameFromScad(code, fallback = 'Untitled') {
 
     let commentText = null;
     if (inBlockComment) {
-      commentText = trimmed;
+      commentText = trimmed.replace(/\*\/.*$/, '').replace(/^\*+\s*/, '').trim();
       if (trimmed.includes('*/')) inBlockComment = false;
     } else if (trimmed.startsWith('//')) {
       commentText = trimmed.slice(2).trim();
     } else if (trimmed.startsWith('/*')) {
-      commentText = trimmed.slice(2).trim();
+      commentText = trimmed.slice(2).replace(/\*\/.*$/, '').trim();
       if (!trimmed.includes('*/')) inBlockComment = true;
     } else {
       // Interrompe appena inizia codice OpenSCAD non commentato
       break;
     }
 
-    if (!commentText) continue;
+    if (commentText) {
+      commentLines.push(commentText);
+    }
+  }
 
+  if (commentLines.length === 0) {
+    return fallback;
+  }
+
+  // 1. Riferimento esplicito a un file .scad
+  for (const commentText of commentLines) {
     const match = commentText.match(/([^\s"'`<>|*?]+\.scad)(?=[\s"'`),;*]|$)/i);
     if (match) {
       const base = match[1].split(/[\\/]/).pop();
       return sanitizeFilename(base, fallback);
+    }
+  }
+
+  // 2. Titolo/nome con etichetta esplicita
+  const labeledRe =
+    /^(?:title|titolo|name|nome|model|modello|project|progetto|object|oggetto|part|pezzo(?:\s+[a-z0-9]+)?)\s*[:=\-]\s*(.+)$/i;
+  for (const commentText of commentLines) {
+    const m = commentText.match(labeledRe);
+    if (m) {
+      const candidate = normalizeTitleCandidate(m[1]);
+      if (candidate.length >= 3 && /[a-zA-Z0-9À-ÿ]/.test(candidate)) {
+        return sanitizeFilename(candidate, fallback);
+      }
+    }
+  }
+
+  // 3. Prima riga di commento descrittiva utile
+  const ignoreRe =
+    /^(?:[-=_*#~./\\|\s]+|(?:author|autore|license|licenza|copyright|date|data|version|versione|url|http|https|todo|fixme|note|nota|warning|attenzione|parametri|parameters)\b.*|v?\d+(?:\.\d+)+.*)$/i;
+
+  for (const commentText of commentLines) {
+    if (ignoreRe.test(commentText)) continue;
+    if (/^https?:\/\//i.test(commentText)) continue;
+    if (/^\$f[nas]\s*=/.test(commentText)) continue;
+
+    const candidate = normalizeTitleCandidate(commentText);
+    if (candidate.length >= 3 && /[a-zA-ZÀ-ÿ]/.test(candidate)) {
+      return sanitizeFilename(candidate, fallback);
     }
   }
 
@@ -350,7 +418,7 @@ export function validateScadClipboard(rawText) {
 
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.6.1');
+  const appName = escapeXml(options.appName || 'OpenForge v0.6.2');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>

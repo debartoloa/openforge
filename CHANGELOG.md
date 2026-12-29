@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.6.2] - 2026-12-29
+
+### Changed
+- Migliorata l'estrazione automatica del titolo/nome file in `extractFilenameFromScad()` (`threeMF.js`): oltre ai riferimenti espliciti `.scad`, rileva titoli etichettati (`Titolo:`, `Title:`, `Nome:`, `Modello:`, `Pezzo A:`, ecc.) oppure la prima riga di commento descrittiva utile ignorando separatori, autore, licenza e data.
+
 ## [0.6.1] - 2026-12-29
 
 ### Changed

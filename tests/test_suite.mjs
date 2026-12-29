@@ -13,7 +13,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.6.1';
+const EXPECTED_VERSION = 'v0.6.2';
 
 let passed = 0;
 let failed = 0;
@@ -202,6 +202,21 @@ test('extractFilenameFromScad: estrae da // nome.scad e // File: nome.scad', () 
   );
 });
 
+test('extractFilenameFromScad: rileva titoli etichettati e commenti descrittivi', () => {
+  assert.equal(
+    extractFilenameFromScad('// Titolo: Supporto parete sensore\ncube(10);'),
+    'Supporto_parete_sensore'
+  );
+  assert.equal(
+    extractFilenameFromScad('// ===\n// Author: Mario\n// Staffa motore - versione 2\ncube(10);'),
+    'Staffa_motore'
+  );
+  assert.equal(
+    extractFilenameFromScad('// Pezzo A: Doppia bacchetta parallela (mm)\ncube(10);'),
+    'Doppia_bacchetta_parallela'
+  );
+});
+
 test('extractFilenameFromScad: fallback Untitled se assente nei commenti iniziali', () => {
   assert.equal(extractFilenameFromScad('cube([10, 10, 10]);\n// dopo.scad'), 'Untitled');
   assert.equal(extractFilenameFromScad(''), 'Untitled');
@@ -215,7 +230,7 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.6.1'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.6.2'), 'preview3d.js mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
   assert.ok(appJs.includes('userRequestedReload'), 'app.js deve ricaricare solo su conferma utente');
