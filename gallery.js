@@ -188,8 +188,9 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       const card = document.createElement('article');
       card.className = 'gallery-card';
 
-      const top = document.createElement('div');
-      top.className = 'gallery-card-top';
+      // Anteprima 3D statica con fallback SVG pulito se mancante
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'gallery-thumb-wrap';
 
       const catBadge = document.createElement('span');
       catBadge.className = 'gallery-cat-pill';
@@ -199,7 +200,29 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       dimBadge.className = 'gallery-dim-pill';
       dimBadge.textContent = model.dimensions || '—';
 
+      if (model.preview) {
+        const img = document.createElement('img');
+        img.className = 'gallery-thumb-img';
+        img.src = `./models/${model.preview}`;
+        img.alt = `Anteprima 3D di ${model.title}`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.addEventListener('error', () => {
+          img.remove();
+          thumbWrap.classList.add('thumb-fallback');
+        });
+        thumbWrap.appendChild(img);
+      } else {
+        thumbWrap.classList.add('thumb-fallback');
+      }
+
+      const top = document.createElement('div');
+      top.className = 'gallery-card-top';
       top.append(catBadge, dimBadge);
+      thumbWrap.appendChild(top);
+
+      const cardBody = document.createElement('div');
+      cardBody.className = 'gallery-card-body';
 
       const title = document.createElement('h3');
       title.className = 'gallery-card-title';
@@ -248,7 +271,8 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
       btnLoadCompile.addEventListener('click', () => selectModel(model, true));
 
       actions.append(btnLoad, btnLoadCompile);
-      card.append(top, title, fileCode, desc, tagsWrap, actions);
+      cardBody.append(title, fileCode, desc, tagsWrap, actions);
+      card.append(thumbWrap, cardBody);
       dom.grid.appendChild(card);
     }
   }

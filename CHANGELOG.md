@@ -2,6 +2,13 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.9.0] - 2026-12-29
+
+### Added
+- **Anteprime 3D statiche automatiche** (`models/previews/*.png`) in ogni card della Galleria (`gallery.js` + `style.css`), con badge categoria/dimensioni in overlay e fallback pulito se mancanti.
+- Script zero-dipendenze `scripts/generate_previews.mjs` che compila automaticamente ogni nuovo `.scad` di `models/catalog.json` via `openscad-wasm` + Liberation Fonts e rasterizza una miniatura isometrica 480×300 (2× SSAA, Z-buffer, griglia `Z = 0`, luci CAD e spigoli).
+- Precache offline delle miniature PNG in `sw.js` (`openforge-v0.9.0`) e validazione PNG automatica in `tests/test_suite.mjs`.
+
 ## [0.8.0] - 2026-12-29
 
 ### Added

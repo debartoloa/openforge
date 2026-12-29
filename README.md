@@ -2,7 +2,7 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.8.0` (pre-release)
+**Versione corrente:** `v0.9.0` (pre-release)
 
 ## Funzionalità principali
 
@@ -31,7 +31,8 @@ openforge/
 ├── manifest.json           # Web App Manifest (percorsi relativi)
 ├── sw.js                   # Service Worker Network-First
 ├── start.bat / start.sh    # Script di avvio server locale cross-platform
-├── models/                 # Galleria modelli .scad + catalog.json versionati nel repo
+├── models/                 # Galleria modelli .scad, catalog.json e anteprime statiche previews/*.png
+├── scripts/                # Generatore automatico miniature 3D (generate_previews.mjs)
 ├── assets/icons/           # Icone PWA PNG reali (192, 512, 180)
 ├── assets/fonts/           # Liberation Fonts 2.1.5 (.ttf + OFL-LICENSE.txt) per text()
 ├── tests/                  # Suite test CLI automatici
@@ -44,7 +45,12 @@ openforge/
 
 1. Copia il file `.scad` nella cartella `models/` (es. `models/mio_supporto.scad`).
 2. Aggiungi la relativa voce nell'array `models` di `models/catalog.json` (`id`, `title`, `file`, `category`, `dimensions`, `description`, `tags`, `added`).
-3. Opzionalmente aggiungi `./models/mio_supporto.scad` a `PRECACHE_ASSETS` in `sw.js` e aggiorna la versione, poi esegui `node tests/test_suite.mjs` e fai push.
+3. Genera automaticamente la sua miniatura 3D statica eseguendo:
+   ```bash
+   node scripts/generate_previews.mjs
+   ```
+   *(usa `--force` per rigenerare tutte le miniature; compila con `openscad-wasm` + font Liberation e salva `models/previews/<id>.png`)*.
+4. Aggiungi `./models/mio_supporto.scad` e `./models/previews/<id>.png` a `PRECACHE_ASSETS` in `sw.js`, esegui `node tests/test_suite.mjs` e fai push.
 
 ## Avvio locale
 

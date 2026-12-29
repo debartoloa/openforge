@@ -15,7 +15,7 @@ import { filterCatalogModels, extractCategories } from '../gallery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.8.0';
+const EXPECTED_VERSION = 'v0.9.0';
 
 let passed = 0;
 let failed = 0;
@@ -234,9 +234,10 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.8.0'), 'preview3d.js mancante nel precache SW');
-  assert.ok(swJs.includes('./gallery.js?v=0.8.0'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.9.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.9.0'), 'gallery.js mancante nel precache SW');
   assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
+  assert.ok(swJs.includes('./models/previews/vape_dock.png'), 'Anteprima PNG mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
@@ -303,6 +304,7 @@ test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD v
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
   assert.ok(Array.isArray(catalog.models) && catalog.models.length >= 5, 'Almeno 5 modelli attesi');
 
+  const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const ids = new Set();
   for (const m of catalog.models) {
     assert.ok(m.id && !ids.has(m.id), `ID mancante o duplicato: ${m.id}`);
@@ -313,6 +315,11 @@ test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD v
     const content = fs.readFileSync(scadPath, 'utf8');
     const check = validateScadClipboard(content);
     assert.equal(check.valid, true, `File ${m.file} non riconosciuto come SCAD: ${check.reason}`);
+    assert.ok(m.preview, `Campo preview mancante in ${m.id}`);
+    const previewPath = path.join(ROOT, 'models', m.preview);
+    assert.ok(fs.existsSync(previewPath), `Anteprima PNG mancante: ${m.preview}`);
+    const pngData = fs.readFileSync(previewPath);
+    assert.ok(pngData.subarray(0, 8).equals(pngSig), `Header PNG non valido: ${m.preview}`);
   }
 
   const cats = extractCategories(catalog.models);

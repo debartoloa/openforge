@@ -8,8 +8,14 @@
       "category": "Organizer",
       "dimensions": "152 × 96 × 68 mm",
       "description": "Organizer da scrivania a 3 gradoni senza supporti: 3 sedi snelle, 2 larghe, 6 cartucce, vaschetta frontale e incisione con nuvola + testo VAPE DOCK.",
-      "tags": ["organizer", "scrivania", "testo", "senza-supporti"],
-      "added": "2026-12-29"
+      "tags": [
+        "organizer",
+        "scrivania",
+        "testo",
+        "senza-supporti"
+      ],
+      "added": "2026-12-29",
+      "preview": "previews/vape_dock.png"
     },
     {
       "id": "01_doppio_tubolare_traliccio",
@@ -18,8 +24,14 @@
       "category": "Meccanica",
       "dimensions": "225 × 39 × 7 mm",
       "description": "Doppia bacchetta parallela (interasse 32 mm, corpo netto 190 mm) con traliccio a zig-zag a 7 campate e codoli cilindrici simmetrici da 17.5 mm.",
-      "tags": ["traliccio", "struttura", "asta", "pezzo-a"],
-      "added": "2026-12-25"
+      "tags": [
+        "traliccio",
+        "struttura",
+        "asta",
+        "pezzo-a"
+      ],
+      "added": "2026-12-25",
+      "preview": "previews/01_doppio_tubolare_traliccio.png"
     },
     {
       "id": "02_manicotto_giunto_linea",
@@ -28,8 +40,14 @@
       "category": "Meccanica",
       "dimensions": "43 × 45 × 13 mm",
       "description": "Manicotto doppio da 43 mm esatti con battuta centrale da 3 mm, tolleranza FDM 0.22 mm e smussi di invito per unire in linea due Pezzi A.",
-      "tags": ["manicotto", "giunto", "traliccio", "pezzo-b"],
-      "added": "2026-12-25"
+      "tags": [
+        "manicotto",
+        "giunto",
+        "traliccio",
+        "pezzo-b"
+      ],
+      "added": "2026-12-25",
+      "preview": "previews/02_manicotto_giunto_linea.png"
     },
     {
       "id": "03_giunto_terminale_clip",
@@ -38,8 +56,14 @@
       "category": "Meccanica",
       "dimensions": "38 × 46 × 13 mm",
       "description": "Terminale irrigidito con tasche da 18 mm, nervatura anti-flessione e clip a C snap-fit calibrata per asta laterale da Ø 7.95 mm con invito a V.",
-      "tags": ["clip", "terminale", "snap-fit", "pezzo-c"],
-      "added": "2026-12-25"
+      "tags": [
+        "clip",
+        "terminale",
+        "snap-fit",
+        "pezzo-c"
+      ],
+      "added": "2026-12-25",
+      "preview": "previews/03_giunto_terminale_clip.png"
     },
     {
       "id": "cubo_smussato_test",
@@ -48,8 +72,13 @@
       "category": "Test",
       "dimensions": "20 × 20 × 15 mm",
       "description": "Piccolo cubo smussato realizzato con hull() di sfere: ideale per verificare rapidamente compilazione WASM, orientamento Z-up ed export .3MF/.STL.",
-      "tags": ["test", "calibrazione", "rapido"],
-      "added": "2026-12-25"
+      "tags": [
+        "test",
+        "calibrazione",
+        "rapido"
+      ],
+      "added": "2026-12-25",
+      "preview": "previews/cubo_smussato_test.png"
     }
   ]
 }
