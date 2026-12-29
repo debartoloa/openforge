@@ -2,6 +2,12 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.6.1] - 2026-12-29
+
+### Changed
+- Rimosso il pulsante **Esempio** dalla toolbar dell'editor.
+- L'editor salva automaticamente l'ultimo codice inserito (e l'eventuale nome file) in `localStorage` e lo ricarica all'avvio successivo.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added

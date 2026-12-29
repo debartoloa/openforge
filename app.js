@@ -8,13 +8,15 @@ import {
   sanitizeFilename,
   extractFilenameFromScad,
   validateScadClipboard,
-} from './threeMF.js?v=0.6.0';
-import { createPreview3D } from './preview3d.js?v=0.6.0';
+} from './threeMF.js?v=0.6.1';
+import { createPreview3D } from './preview3d.js?v=0.6.1';
 
-export const APP_VERSION = 'v0.6.0';
+export const APP_VERSION = 'v0.6.1';
 const COMPILE_TIMEOUT_MS = 90000;
+const STORAGE_KEY_CODE = 'openforge_last_scad';
+const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.6.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.6.1 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -91,7 +93,6 @@ const el = {
   editorStats: document.getElementById('editor-stats'),
   fileInput: document.getElementById('file-input'),
   btnLoadFile: document.getElementById('btn-load-file'),
-  btnExample: document.getElementById('btn-example'),
   btnClearPaste: document.getElementById('btn-clear-paste'),
   btnClear: document.getElementById('btn-clear'),
 
@@ -201,6 +202,22 @@ function syncAutoFilename() {
     return;
   }
   el.outputName.value = extractFilenameFromScad(el.editor.value, 'Untitled');
+}
+
+/**
+ * Salva l'ultimo codice inserito (e opzionalmente il nome file) in localStorage.
+ */
+function persistEditorState() {
+  try {
+    localStorage.setItem(STORAGE_KEY_CODE, el.editor.value);
+    if (loadedFileBaseName || filenameManuallyEdited) {
+      localStorage.setItem(STORAGE_KEY_FILENAME, el.outputName.value);
+    } else {
+      localStorage.removeItem(STORAGE_KEY_FILENAME);
+    }
+  } catch {
+    // Modalità privata o quota esaurita: ignora silenziosamente
+  }
 }
 
 /**
@@ -327,7 +344,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.6.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.6.1', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -535,6 +552,7 @@ async function loadScadFile(file) {
     filenameManuallyEdited = false;
     el.outputName.value = loadedFileBaseName;
     updateEditorStats();
+    persistEditorState();
     hideErrorBanner();
     appendLog('info', `Caricato file "${file.name}" (${formatBytes(file.size)}).`);
   } catch (err) {
@@ -783,11 +801,13 @@ function setupInstallFlow() {
 function bindEvents() {
   el.outputName.addEventListener('input', () => {
     filenameManuallyEdited = true;
+    persistEditorState();
   });
 
   el.editor.addEventListener('input', () => {
     updateEditorStats();
     syncAutoFilename();
+    persistEditorState();
   });
 
   // Supporto tasto Tab dentro la textarea
@@ -832,16 +852,7 @@ function bindEvents() {
     if (file) loadScadFile(file);
   });
 
-  // Esempio & Pulisci
-  el.btnExample.addEventListener('click', () => {
-    loadedFileBaseName = null;
-    filenameManuallyEdited = false;
-    el.editor.value = EXAMPLE_SCAD;
-    updateEditorStats();
-    syncAutoFilename();
-    hideErrorBanner();
-    appendLog('info', 'Caricato esempio "cubo_smussato_test.scad".');
-  });
+  // Esempio rimosso: il ripristino avviene automaticamente da localStorage in bootstrap()
 
   el.btnClearPaste?.addEventListener('click', async () => {
     if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
@@ -881,6 +892,7 @@ function bindEvents() {
     el.editor.value = clipboardText;
     updateEditorStats();
     syncAutoFilename();
+    persistEditorState();
     hideErrorBanner();
 
     if (preview3d) {
@@ -904,6 +916,7 @@ function bindEvents() {
     el.editor.value = '';
     updateEditorStats();
     syncAutoFilename();
+    persistEditorState();
     if (preview3d) {
       preview3d.clear();
       previewHasMesh = false;
@@ -988,9 +1001,29 @@ function bootstrap() {
   el.versionBadge.textContent = APP_VERSION;
   el.footerVersion.textContent = APP_VERSION;
 
-  el.editor.value = EXAMPLE_SCAD;
+  let savedCode = null;
+  let savedFilename = null;
+  try {
+    savedCode = localStorage.getItem(STORAGE_KEY_CODE);
+    savedFilename = localStorage.getItem(STORAGE_KEY_FILENAME);
+  } catch {
+    savedCode = null;
+    savedFilename = null;
+  }
+
+  if (savedCode !== null) {
+    el.editor.value = savedCode;
+    if (savedFilename) {
+      el.outputName.value = savedFilename;
+      filenameManuallyEdited = true;
+    } else {
+      syncAutoFilename();
+    }
+  } else {
+    el.editor.value = EXAMPLE_SCAD;
+    syncAutoFilename();
+  }
   updateEditorStats();
-  syncAutoFilename();
 
   if (el.previewHost) {
     preview3d = createPreview3D(el.previewHost, {

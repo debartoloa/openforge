@@ -350,7 +350,7 @@ export function validateScadClipboard(rawText) {
 
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.6.0');
+  const appName = escapeXml(options.appName || 'OpenForge v0.6.1');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>
