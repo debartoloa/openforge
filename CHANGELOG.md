@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.3] - 2026-12-30
+
+### Changed
+- Spostato il pulsante **Espandi / Riduci** dell'Editor OpenSCAD dalla barra superiore all'angolo in basso a destra nel footer del riquadro (accanto al badge *Zero override nascosti*).
+
 ## [0.15.2] - 2026-12-30
 
 ### Changed

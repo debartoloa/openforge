@@ -1384,6 +1384,19 @@ body::-webkit-scrollbar-thumb:hover {
   font-family: var(--font-mono);
 }
 
+.editor-footer-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.editor-footer .btn-editor-expand {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+}
+
 .integrity-badge {
   display: inline-flex;
   align-items: center;

@@ -10,14 +10,14 @@ import {
   getLocalModel,
   putLocalModel,
   deleteLocalModel,
-} from './localStore.js?v=0.15.2';
+} from './localStore.js?v=0.15.3';
 import {
   loadSavedConfig,
   fetchRemoteSyncSnapshot,
   fetchRemoteScadFile,
   pushLocalModelToGitHub,
   deleteModelFromGitHub,
-} from './githubSync.js?v=0.15.2';
+} from './githubSync.js?v=0.15.3';
 
 const CATALOG_URL = './models/catalog.json';
 
