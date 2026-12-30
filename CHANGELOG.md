@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.14.5] - 2026-12-30
+
+### Fixed
+- Corretta la scomparsa automatica delle scrollbar (`style.css`): rimossi `:focus` e `.panel:hover` (che le lasciavano visibili anche col mouse fuori dal riquadro) e applicato `:hover::-webkit-scrollbar-thumb` direttamente sull'elemento scrollabile per un nascondimento immediato in uscita del mouse su Chromium.
+
 ## [0.14.4] - 2026-12-30
 
 ### Changed

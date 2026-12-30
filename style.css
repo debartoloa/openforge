@@ -121,28 +121,7 @@ body::-webkit-scrollbar-thumb:hover {
   background-clip: padding-box;
 }
 
-/* Contenitori scrollabili interni: invisibili a riposo, visibili appena il mouse entra nel riquadro */
-.scad-editor,
-.console-output,
-.sync-modal-list,
-.modal-panel,
-.gallery-view {
-  --sb-thumb: transparent;
-  --sb-track: transparent;
-}
-
-.panel:hover .scad-editor,
-.panel:hover .console-output,
-.scad-editor:hover,
-.scad-editor:focus,
-.console-output:hover,
-.sync-modal-list:hover,
-.modal-panel:hover,
-.gallery-view:hover {
-  --sb-thumb: var(--scrollbar-thumb);
-  --sb-track: rgba(15, 23, 42, 0.28);
-}
-
+/* Contenitori scrollabili interni: invisibili a riposo, visibili SOLO col mouse dentro al riquadro */
 .scad-editor::-webkit-scrollbar,
 .console-output::-webkit-scrollbar,
 .sync-modal-list::-webkit-scrollbar,
@@ -157,8 +136,16 @@ body::-webkit-scrollbar-thumb:hover {
 .sync-modal-list::-webkit-scrollbar-track,
 .modal-panel::-webkit-scrollbar-track,
 .gallery-view::-webkit-scrollbar-track {
-  background-color: var(--sb-track);
+  background-color: transparent;
   border-radius: 999px;
+}
+
+.scad-editor:hover::-webkit-scrollbar-track,
+.console-output:hover::-webkit-scrollbar-track,
+.sync-modal-list:hover::-webkit-scrollbar-track,
+.modal-panel:hover::-webkit-scrollbar-track,
+.gallery-view:hover::-webkit-scrollbar-track {
+  background-color: rgba(15, 23, 42, 0.28);
 }
 
 .scad-editor::-webkit-scrollbar-corner,
@@ -186,26 +173,35 @@ body::-webkit-scrollbar-thumb:hover {
 .gallery-view::-webkit-scrollbar-thumb {
   min-height: 44px;
   min-width: 44px;
-  background-color: var(--sb-thumb);
+  background-color: transparent;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
-.scad-editor::-webkit-scrollbar-thumb:hover,
-.console-output::-webkit-scrollbar-thumb:hover,
-.sync-modal-list::-webkit-scrollbar-thumb:hover,
-.modal-panel::-webkit-scrollbar-thumb:hover,
-.gallery-view::-webkit-scrollbar-thumb:hover {
+.scad-editor:hover::-webkit-scrollbar-thumb,
+.console-output:hover::-webkit-scrollbar-thumb,
+.sync-modal-list:hover::-webkit-scrollbar-thumb,
+.modal-panel:hover::-webkit-scrollbar-thumb,
+.gallery-view:hover::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+.scad-editor:hover::-webkit-scrollbar-thumb:hover,
+.console-output:hover::-webkit-scrollbar-thumb:hover,
+.sync-modal-list:hover::-webkit-scrollbar-thumb:hover,
+.modal-panel:hover::-webkit-scrollbar-thumb:hover,
+.gallery-view:hover::-webkit-scrollbar-thumb:hover {
   background-color: var(--scrollbar-thumb-hover);
   background-clip: padding-box;
 }
 
-.scad-editor::-webkit-scrollbar-thumb:active,
-.console-output::-webkit-scrollbar-thumb:active,
-.sync-modal-list::-webkit-scrollbar-thumb:active,
-.modal-panel::-webkit-scrollbar-thumb:active,
-.gallery-view::-webkit-scrollbar-thumb:active {
+.scad-editor:hover::-webkit-scrollbar-thumb:active,
+.console-output:hover::-webkit-scrollbar-thumb:active,
+.sync-modal-list:hover::-webkit-scrollbar-thumb:active,
+.modal-panel:hover::-webkit-scrollbar-thumb:active,
+.gallery-view:hover::-webkit-scrollbar-thumb:active {
   background-color: var(--scrollbar-thumb-active);
   background-clip: padding-box;
 }
@@ -227,10 +223,7 @@ body::-webkit-scrollbar-thumb:hover {
     scrollbar-color: transparent transparent;
   }
 
-  .panel:hover .scad-editor,
-  .panel:hover .console-output,
   .scad-editor:hover,
-  .scad-editor:focus,
   .console-output:hover,
   .sync-modal-list:hover,
   .modal-panel:hover,
