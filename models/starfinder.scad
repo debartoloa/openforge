@@ -37,7 +37,7 @@ alt_labbro = 1.5;
 /* [Clip di Fissaggio Coperchio -> Base (tarate per PLA)] */
 clip_base_pos_x   = [-20.0, 20.0]; // Posizioni X sui lati Y+ e Y-
 clip_base_larg    = 10.0;          // Larghezza linguetta lungo X
-clip_base_spess   = 1.25;          // Spessore elastico per PLA
+clip_base_spess   = 1.2;           // Multiplo esatto di 0.4 mm (3 linee piene)
 clip_base_lung    = 9.5;           // Lunghezza braccio elastico
 clip_base_z_agg   = 5.0;           // Distanza inizio dentino sotto il coperchio
 clip_base_dente   = 0.65;          // Sporgenza dentino addolcita per PLA
@@ -82,17 +82,19 @@ cam_boss_alt        = 3.0;  // Sporgenza dal piano piatto interno
 
 /* [Clip di Fissaggio Torretta su Coperchio (tarate per PLA)] */
 clip_larg    = 8.0;  // Larghezza linguetta lungo X
+clip_spess   = 1.2;  // Multiplo esatto di 0.4 mm (3 linee piene)
 clip_rientro = 1.0;  // Rientro dal bordo esterno torretta
 clip_dente   = 0.85; // Dentino addolcito per PLA
 clip_gioco_z = 0.25; // Gioco verticale sotto il coperchio
 
 /* [Cornice 3 Lati + Micro-denti Coperchio Torretta (tarati per PLA)] */
-cop_clip_larg  = 10.0; // Altezza aletta elastica lungo Z
-cop_clip_spess = 1.2;  // Multiplo esatto di 0.4 mm (3 perimetri pieni)
-cop_clip_lung  = 8.5;  // Profondità a filo di cornice e alette
-cop_clip_dente = 0.6;  // Sporgenza micro-dente smussato a 45°
-cop_clip_gioco = 0.2;  // Gioco tra esterno torretta e interno cornice
-cop_scarico    = 1.2;  // Larghezza fessura di scarico sopra/sotto ogni aletta
+cop_clip_larg   = 10.0; // Altezza aletta elastica lungo Z
+cop_clip_spess  = 1.2;  // Multiplo esatto di 0.4 mm (3 perimetri pieni)
+cop_clip_lung   = 8.5;  // Profondità a filo di cornice e alette
+cop_clip_dente  = 0.6;  // Sporgenza micro-dente smussato a 45°
+cop_clip_gioco  = 0.35; // Gioco anti-saldatura tra torretta e cornice
+cop_clip_smusso = 0.4;  // Invito/chamfer sul bordo interno della cornice
+cop_scarico     = 1.4;  // Fessura di scarico sopra/sotto ogni aletta
 
 /* [Foro Obiettivo] */
 diam_foro_lente = 14.5;
@@ -259,7 +261,7 @@ module profilo_esterno_2d() {
 module clip_aggancio_singola(lato) {
     y_int_limite = cam_larg/2 - cam_parete;
     y_est_clip   = cam_larg/2 - clip_rientro;
-    y_int_clip   = max(y_int_limite, y_est_clip - 1.2);
+    y_int_clip   = max(y_int_limite, y_est_clip - clip_spess);
 
     z_agg   = spessore_coperchio + clip_gioco_z;
     z_punta = z_agg + 3.2;
@@ -384,6 +386,15 @@ module coperchio_torretta() {
                 // Svuotamento interno per abbracciare la torretta
                 translate([-cop_clip_lung - 0.5, -w_int/2, -1])
                     cube([cop_clip_lung + 0.5, w_int, h_int + 1]);
+
+                // Invito/smusso all'imbocco della cornice per facilitare l'inserimento
+                translate([-cop_clip_lung - 0.5, -(w_int + 2 * cop_clip_smusso)/2, -1])
+                    hull() {
+                        translate([0, cop_clip_smusso, 0])
+                            cube([0.1, w_int, h_int + 2]);
+                        translate([cop_clip_smusso * 1.5, 0, 0])
+                            cube([0.1, w_int + 2 * cop_clip_smusso, h_int + 2]);
+                    }
 
                 // Scarico laterale completo attorno alle 2 alette (lascia le linguette libere)
                 translate([
