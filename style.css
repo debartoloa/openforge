@@ -1120,6 +1120,188 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--text-muted);
 }
 
+.scad-editor.no-wrap {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.btn-icon-only {
+  min-width: 34px;
+  padding: 0 8px;
+}
+
+/* Barra Notepad dell'Editor (Trova / Sostituisci / Vai a riga / A capo / Copia) */
+.editor-notepad-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 14px;
+  background: rgba(11, 18, 34, 0.96);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+}
+
+.editor-notepad-bar[hidden] {
+  display: none;
+}
+
+.notepad-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.notepad-replace-row[hidden] {
+  display: none;
+}
+
+.notepad-find-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 200px;
+  min-width: 170px;
+  max-width: 360px;
+}
+
+.notepad-search-ico {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.notepad-input {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.notepad-find-group .notepad-search-ico + .notepad-input {
+  padding-left: 30px;
+  padding-right: 58px;
+}
+
+.notepad-input:focus {
+  border-color: var(--accent-cyan-bright);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
+.notepad-count {
+  position: absolute;
+  right: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  pointer-events: none;
+}
+
+.notepad-count.has-matches {
+  color: var(--accent-cyan-bright);
+}
+
+.notepad-count.no-matches {
+  color: #fca5a5;
+}
+
+.notepad-btn-group,
+.notepad-goto-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notepad-goto-input {
+  width: 78px;
+  text-align: center;
+}
+
+.notepad-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-subtle);
+}
+
+.btn-notepad {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 0.76rem;
+}
+
+.notepad-utils {
+  margin-left: auto;
+}
+
+.btn-notepad-compile {
+  display: none;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.76rem;
+  width: auto;
+}
+
+.cursor-pos {
+  color: var(--accent-cyan-bright);
+  opacity: 0.9;
+}
+
+/* Modalità Schermo Intero Modale per l'Editor Codice (Notepad) */
+.panel-editor.is-fullscreen {
+  position: fixed;
+  inset: 18px;
+  z-index: 260;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 28px 80px rgba(2, 6, 23, 0.92);
+}
+
+.panel-editor.is-fullscreen .editor-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.panel-editor.is-fullscreen .scad-editor {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  resize: none;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.panel-editor.is-fullscreen .btn-notepad-compile {
+  display: inline-flex;
+}
+
+@media (max-width: 760px) {
+  .panel-editor.is-fullscreen {
+    inset: 8px;
+  }
+
+  .notepad-divider {
+    display: none;
+  }
+
+  .notepad-utils {
+    margin-left: 0;
+  }
+}
+
 .drop-overlay {
   position: absolute;
   inset: 10px;

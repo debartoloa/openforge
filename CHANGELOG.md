@@ -2,6 +2,13 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.0] - 2026-12-30
+
+### Added
+- **Editor codice OpenSCAD a schermo intero modale (modalità Notepad):** pulsante **Espandi / Riduci** nell'header dell'editor (`#btn-editor-expand`) con vista modale fullscreen (`is-fullscreen`), chiusura via icona, backdrop o `Esc`.
+- **Barra strumenti Notepad** (`#editor-notepad-bar` + `editorTools.js`): **Trova** con contatore occorrenze e navigazione `↑` / `↓` (`Ctrl+F`), toggle **Maiuscole/Minuscole (`Aa`)**, **Sostituisci** e **Sostituisci tutto** (`Ctrl+H`), **Vai a riga** (`Ctrl+G`), toggle **A capo automatico**, **Copia tutto**, pulsante rapido **Compila** in fullscreen e indicatore **`Riga X, Col Y`** in tempo reale nel footer dell'editor.
+- Test unitari dedicati per `editorTools.js` in `tests/test_suite.mjs`.
+
 ## [0.14.5] - 2026-12-30
 
 ### Fixed

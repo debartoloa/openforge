@@ -10,17 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.14.5';
-import { createPreview3D } from './preview3d.js?v=0.14.5';
-import { createGalleryController } from './gallery.js?v=0.14.5';
-import { createGitHubSyncController } from './githubSync.js?v=0.14.5';
+} from './threeMF.js?v=0.15.0';
+import { createPreview3D } from './preview3d.js?v=0.15.0';
+import { createGalleryController } from './gallery.js?v=0.15.0';
+import { createGitHubSyncController } from './githubSync.js?v=0.15.0';
+import {
+  findMatches,
+  replaceAllMatches,
+  getLineColFromIndex,
+  getRangeForLine,
+} from './editorTools.js?v=0.15.0';
 
-export const APP_VERSION = 'v0.14.5';
+export const APP_VERSION = 'v0.15.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.14.5 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -86,6 +92,13 @@ let previewHasMesh = false;
 let previewGridVisible = true;
 let previewWireframe = false;
 let previewFullscreen = false;
+let editorFullscreen = false;
+let notepadOpen = false;
+let replaceRowOpen = false;
+let findCaseSensitive = false;
+let editorWordWrap = true;
+let findMatchesCache = [];
+let findActiveIndex = -1;
 let gallery = null;
 let githubSync = null;
 let activeGalleryModel = null;
@@ -101,13 +114,38 @@ const el = {
   stateLabel: document.getElementById('state-label'),
   stateSub: document.getElementById('state-sub'),
 
+  editorPanel: document.getElementById('editor-panel'),
+  editorFsBackdrop: document.getElementById('editor-fs-backdrop'),
   editor: document.getElementById('scad-editor'),
   editorWrapper: document.getElementById('editor-wrapper'),
   editorStats: document.getElementById('editor-stats'),
+  editorCursorPos: document.getElementById('editor-cursor-pos'),
   fileInput: document.getElementById('file-input'),
   btnLoadFile: document.getElementById('btn-load-file'),
   btnClearPaste: document.getElementById('btn-clear-paste'),
   btnClear: document.getElementById('btn-clear'),
+  btnEditorFindToggle: document.getElementById('btn-editor-find-toggle'),
+  btnEditorExpand: document.getElementById('btn-editor-expand'),
+  iconEditorExpand: document.getElementById('icon-editor-expand'),
+  iconEditorCollapse: document.getElementById('icon-editor-collapse'),
+
+  editorNotepadBar: document.getElementById('editor-notepad-bar'),
+  editorFindInput: document.getElementById('editor-find-input'),
+  editorFindCount: document.getElementById('editor-find-count'),
+  btnFindPrev: document.getElementById('btn-find-prev'),
+  btnFindNext: document.getElementById('btn-find-next'),
+  btnFindCase: document.getElementById('btn-find-case'),
+  btnReplaceToggle: document.getElementById('btn-replace-toggle'),
+  editorGotoInput: document.getElementById('editor-goto-input'),
+  btnEditorGoto: document.getElementById('btn-editor-goto'),
+  btnEditorWrap: document.getElementById('btn-editor-wrap'),
+  btnEditorCopy: document.getElementById('btn-editor-copy'),
+  btnEditorCompileFs: document.getElementById('btn-editor-compile-fs'),
+  btnNotepadClose: document.getElementById('btn-notepad-close'),
+  editorReplaceRow: document.getElementById('editor-replace-row'),
+  editorReplaceInput: document.getElementById('editor-replace-input'),
+  btnReplaceOne: document.getElementById('btn-replace-one'),
+  btnReplaceAll: document.getElementById('btn-replace-all'),
 
   outputName: document.getElementById('output-filename'),
   btnFastPreview: document.getElementById('btn-fast-preview'),
@@ -301,6 +339,16 @@ function updateEditorStats() {
   const text = el.editor.value;
   const lines = text.length === 0 ? 0 : text.split('\n').length;
   el.editorStats.textContent = `${lines} righe · ${text.length} caratteri`;
+  updateEditorCursorPos();
+}
+
+/**
+ * Aggiorna l'indicatore Riga / Colonna nel footer dell'editor.
+ */
+function updateEditorCursorPos() {
+  if (!el.editorCursorPos) return;
+  const { line, col } = getLineColFromIndex(el.editor.value, el.editor.selectionStart || 0);
+  el.editorCursorPos.textContent = `Riga ${line}, Col ${col}`;
 }
 
 /**
@@ -378,7 +426,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.14.5', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.15.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -968,6 +1016,9 @@ function bindEvents() {
     syncAutoFilename();
     persistEditorState();
     invalidateCompiledIfChanged();
+    if (notepadOpen && el.editorFindInput?.value) {
+      refreshFindMatches(false);
+    }
     if (activeGalleryModel) {
       if (localEditSaveTimer) clearTimeout(localEditSaveTimer);
       localEditSaveTimer = setTimeout(() => {
@@ -976,6 +1027,252 @@ function bindEvents() {
         }
       }, 450);
     }
+  });
+
+  ['keyup', 'click', 'select'].forEach((evt) => {
+    el.editor.addEventListener(evt, updateEditorCursorPos);
+  });
+
+  // --- Modalità Notepad & Schermo Intero Editor ---
+  const scrollEditorToIndex = (index) => {
+    const { line } = getLineColFromIndex(el.editor.value, index);
+    const style = window.getComputedStyle(el.editor);
+    const lh = Number.parseFloat(style.lineHeight) || 22;
+    const targetTop = Math.max(0, (line - 4) * lh);
+    el.editor.scrollTop = targetTop;
+  };
+
+  const selectRangeInEditor = (start, end, focusEditor = true) => {
+    if (focusEditor) el.editor.focus();
+    el.editor.setSelectionRange(start, end);
+    scrollEditorToIndex(start);
+    updateEditorCursorPos();
+  };
+
+  const updateFindCounterUI = () => {
+    if (!el.editorFindCount) return;
+    const query = el.editorFindInput?.value || '';
+    const total = findMatchesCache.length;
+    el.editorFindCount.classList.remove('has-matches', 'no-matches');
+    if (!query) {
+      el.editorFindCount.textContent = '0';
+      return;
+    }
+    if (total === 0) {
+      el.editorFindCount.textContent = '0';
+      el.editorFindCount.classList.add('no-matches');
+      return;
+    }
+    const current = findActiveIndex >= 0 ? findActiveIndex + 1 : 0;
+    el.editorFindCount.textContent = `${current}/${total}`;
+    el.editorFindCount.classList.add('has-matches');
+  };
+
+  const refreshFindMatches = (jumpToFirst = false, focusEditor = false) => {
+    const query = el.editorFindInput?.value || '';
+    findMatchesCache = findMatches(el.editor.value, query, { caseSensitive: findCaseSensitive });
+    if (findMatchesCache.length === 0) {
+      findActiveIndex = -1;
+      updateFindCounterUI();
+      return;
+    }
+    if (jumpToFirst || findActiveIndex < 0 || findActiveIndex >= findMatchesCache.length) {
+      const cursor = el.editor.selectionStart || 0;
+      const nextIdx = findMatchesCache.findIndex((m) => m.start >= cursor);
+      findActiveIndex = nextIdx >= 0 ? nextIdx : 0;
+    }
+    updateFindCounterUI();
+    if (jumpToFirst) {
+      const m = findMatchesCache[findActiveIndex];
+      selectRangeInEditor(m.start, m.end, focusEditor);
+    }
+  };
+
+  const stepFindMatch = (delta) => {
+    const query = el.editorFindInput?.value || '';
+    if (!query) {
+      el.editorFindInput?.focus();
+      return;
+    }
+    if (findMatchesCache.length === 0) {
+      refreshFindMatches(true, true);
+      return;
+    }
+    findActiveIndex = (findActiveIndex + delta + findMatchesCache.length) % findMatchesCache.length;
+    const m = findMatchesCache[findActiveIndex];
+    updateFindCounterUI();
+    selectRangeInEditor(m.start, m.end, true);
+  };
+
+  const setReplaceRowVisible = (visible) => {
+    replaceRowOpen = Boolean(visible);
+    if (el.editorReplaceRow) el.editorReplaceRow.hidden = !replaceRowOpen;
+    if (el.btnReplaceToggle) {
+      el.btnReplaceToggle.classList.toggle('active', replaceRowOpen);
+      el.btnReplaceToggle.setAttribute('aria-pressed', String(replaceRowOpen));
+    }
+  };
+
+  const setNotepadOpen = (open, { showReplace = false, focusFind = false } = {}) => {
+    notepadOpen = Boolean(open);
+    if (el.editorNotepadBar) el.editorNotepadBar.hidden = !notepadOpen;
+    if (el.btnEditorFindToggle) {
+      el.btnEditorFindToggle.classList.toggle('active', notepadOpen);
+      el.btnEditorFindToggle.setAttribute('aria-pressed', String(notepadOpen));
+    }
+    if (notepadOpen) {
+      if (showReplace) setReplaceRowVisible(true);
+      const selStart = el.editor.selectionStart || 0;
+      const selEnd = el.editor.selectionEnd || 0;
+      if (selEnd > selStart && selEnd - selStart <= 80 && el.editorFindInput) {
+        const selected = el.editor.value.slice(selStart, selEnd);
+        if (!selected.includes('\n')) {
+          el.editorFindInput.value = selected;
+        }
+      }
+      refreshFindMatches(false);
+      if (focusFind && el.editorFindInput) {
+        el.editorFindInput.focus();
+        el.editorFindInput.select();
+      }
+    }
+  };
+
+  const setEditorFullscreen = (enabled) => {
+    editorFullscreen = Boolean(enabled);
+    el.editorPanel?.classList.toggle('is-fullscreen', editorFullscreen);
+    if (el.editorFsBackdrop) el.editorFsBackdrop.hidden = !editorFullscreen;
+    if (el.iconEditorExpand) el.iconEditorExpand.hidden = editorFullscreen;
+    if (el.iconEditorCollapse) el.iconEditorCollapse.hidden = !editorFullscreen;
+    if (el.btnEditorExpand) {
+      el.btnEditorExpand.setAttribute('aria-pressed', String(editorFullscreen));
+      el.btnEditorExpand.setAttribute(
+        'aria-label',
+        editorFullscreen ? 'Riduci editor codice' : 'Espandi editor codice a tutto schermo'
+      );
+      el.btnEditorExpand.title = editorFullscreen
+        ? 'Riduci editor (Esc)'
+        : 'Espandi editor a tutto schermo (Esc per uscire)';
+    }
+    if (editorFullscreen) {
+      setNotepadOpen(true, { focusFind: false });
+      el.editor.focus();
+    }
+  };
+
+  el.btnEditorExpand?.addEventListener('click', () => setEditorFullscreen(!editorFullscreen));
+  el.editorFsBackdrop?.addEventListener('click', () => setEditorFullscreen(false));
+
+  el.btnEditorFindToggle?.addEventListener('click', () => {
+    setNotepadOpen(!notepadOpen, { focusFind: true });
+  });
+
+  el.btnNotepadClose?.addEventListener('click', () => {
+    setNotepadOpen(false);
+    el.editor.focus();
+  });
+
+  el.editorFindInput?.addEventListener('input', () => {
+    refreshFindMatches(true, false);
+  });
+
+  el.editorFindInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      stepFindMatch(event.shiftKey ? -1 : 1);
+    }
+  });
+
+  el.btnFindPrev?.addEventListener('click', () => stepFindMatch(-1));
+  el.btnFindNext?.addEventListener('click', () => stepFindMatch(1));
+
+  el.btnFindCase?.addEventListener('click', () => {
+    findCaseSensitive = !findCaseSensitive;
+    el.btnFindCase.classList.toggle('active', findCaseSensitive);
+    el.btnFindCase.setAttribute('aria-pressed', String(findCaseSensitive));
+    refreshFindMatches(true, false);
+  });
+
+  el.btnReplaceToggle?.addEventListener('click', () => {
+    setReplaceRowVisible(!replaceRowOpen);
+    if (replaceRowOpen) el.editorReplaceInput?.focus();
+  });
+
+  el.btnReplaceOne?.addEventListener('click', () => {
+    const query = el.editorFindInput?.value || '';
+    if (!query) return;
+    const replacement = el.editorReplaceInput?.value ?? '';
+    refreshFindMatches(false);
+    if (findMatchesCache.length === 0) return;
+    const idx = findActiveIndex >= 0 ? findActiveIndex : 0;
+    const m = findMatchesCache[idx];
+    const currentText = el.editor.value;
+    el.editor.value = currentText.slice(0, m.start) + replacement + currentText.slice(m.end);
+    updateEditorStats();
+    syncAutoFilename();
+    persistEditorState();
+    invalidateCompiledIfChanged();
+    if (activeGalleryModel) gallery?.markLocalEdit(activeGalleryModel, el.editor.value);
+    const nextCursor = m.start + replacement.length;
+    el.editor.setSelectionRange(nextCursor, nextCursor);
+    refreshFindMatches(true, true);
+  });
+
+  el.btnReplaceAll?.addEventListener('click', () => {
+    const query = el.editorFindInput?.value || '';
+    if (!query) return;
+    const replacement = el.editorReplaceInput?.value ?? '';
+    const { text, count } = replaceAllMatches(el.editor.value, query, replacement, {
+      caseSensitive: findCaseSensitive,
+    });
+    if (count === 0) {
+      appendLog('info', `Nessuna occorrenza trovata per "${query}".`);
+      return;
+    }
+    el.editor.value = text;
+    updateEditorStats();
+    syncAutoFilename();
+    persistEditorState();
+    invalidateCompiledIfChanged();
+    if (activeGalleryModel) gallery?.markLocalEdit(activeGalleryModel, el.editor.value);
+    refreshFindMatches(false);
+    appendLog('success', `Sostituite ${count} occorrenze di "${query}".`);
+  });
+
+  const jumpToLine = () => {
+    const lineNum = Number.parseInt(el.editorGotoInput?.value || '', 10);
+    if (!Number.isFinite(lineNum) || lineNum < 1) return;
+    const range = getRangeForLine(el.editor.value, lineNum);
+    selectRangeInEditor(range.start, range.end, true);
+  };
+
+  el.btnEditorGoto?.addEventListener('click', jumpToLine);
+  el.editorGotoInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      jumpToLine();
+    }
+  });
+
+  el.btnEditorWrap?.addEventListener('click', () => {
+    editorWordWrap = !editorWordWrap;
+    el.editor.classList.toggle('no-wrap', !editorWordWrap);
+    el.btnEditorWrap.classList.toggle('active', editorWordWrap);
+    el.btnEditorWrap.setAttribute('aria-pressed', String(editorWordWrap));
+  });
+
+  el.btnEditorCopy?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(el.editor.value);
+      appendLog('success', 'Codice OpenSCAD copiato negli appunti.');
+    } catch {
+      appendLog('stderr', 'Impossibile accedere agli appunti del browser.');
+    }
+  });
+
+  el.btnEditorCompileFs?.addEventListener('click', () => {
+    setEditorFullscreen(false);
+    startCompile();
   });
 
   // Supporto tasto Tab dentro la textarea
@@ -1149,8 +1446,45 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && previewFullscreen) {
-      setPreviewFullscreen(false);
+    // Scorciatoie Notepad (Ctrl/Cmd + F, H, G) quando l'editor è attivo o in fullscreen
+    const inEditorArea =
+      editorFullscreen ||
+      document.activeElement === el.editor ||
+      el.editorPanel?.contains(document.activeElement);
+
+    if ((event.ctrlKey || event.metaKey) && inEditorArea) {
+      const key = event.key.toLowerCase();
+      if (key === 'f') {
+        event.preventDefault();
+        setNotepadOpen(true, { focusFind: true });
+        return;
+      }
+      if (key === 'h') {
+        event.preventDefault();
+        setNotepadOpen(true, { showReplace: true, focusFind: true });
+        return;
+      }
+      if (key === 'g') {
+        event.preventDefault();
+        setNotepadOpen(true, { focusFind: false });
+        el.editorGotoInput?.focus();
+        el.editorGotoInput?.select();
+        return;
+      }
+    }
+
+    if (event.key === 'Escape') {
+      if (previewFullscreen) {
+        setPreviewFullscreen(false);
+      } else if (editorFullscreen) {
+        if (notepadOpen && document.activeElement !== el.editor) {
+          el.editor.focus();
+        } else {
+          setEditorFullscreen(false);
+        }
+      } else if (notepadOpen) {
+        setNotepadOpen(false);
+      }
     }
   });
 

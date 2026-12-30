@@ -2,7 +2,7 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.14.5` (pre-release)
+**Versione corrente:** `v0.15.0` (pre-release)
 
 ## Funzionalità principali
 
@@ -16,7 +16,7 @@ Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) c
 - **Galleria Modelli SCAD compatta (4 colonne), eliminazione e allineamento GitHub (`models/`):** catalogo versionato sul repository (`models/catalog.json` + file `.scad`) con griglia compatta a 4 card per riga su desktop, ricerca testuale, filtri per categoria, pulsanti **Apri**, **Compila** ed **Elimina** (icona cestino con conferma), mirror locale in **IndexedDB** (`localStore.js`) e pulsante **Allinea GitHub** (download automatico dei nuovi modelli da GitHub, conferma esplicita per singolo modello prima di sovrascrivere copie locali o aggiornare/sovrascrivere file su GitHub).
 - **Feedback asincrono & Log trasparente:** FSM esplicita con stati di attesa, spinner, pulsanti disabilitati durante il lavoro, banner di errore persistente con causa specifica (incluso numero di riga se presente) e console `stdout`/`stderr`.
 - **Riepilogo mesh:** dimensioni `X × Y × Z` in mm, numero di triangoli/vertici, peso dei file `.3mf` / `.stl` e tempo di compilazione.
-- **Drag & Drop & file `.scad`:** caricamento diretto, tasto `Tab` nell'editor, esempio precaricato e pulsante `Pulisci`.
+- **Editor codice a schermo intero modale (modalità Notepad):** pulsante **Espandi / Riduci** sull'editor `.scad` con barra strumenti integrata per **Trova** (`Ctrl+F`), **Sostituisci / Sostituisci tutto** (`Ctrl+H`), **Maiuscole/Minuscole (`Aa`)**, **Vai a riga** (`Ctrl+G`), toggle **A capo automatico**, **Copia**, **Compila** rapido e indicatore `Riga / Colonna` in tempo reale.
 - **Pronta per GitHub Pages & PWA:** `manifest.json` relativo, `sw.js` Network-First, icone PNG `192×192`, `512×512` e `apple-touch-icon` inline Base64.
 
 ## Struttura file
@@ -32,6 +32,7 @@ openforge/
 ├── gallery.js              # Galleria Modelli SCAD (4 col, eliminazione, allineamento GitHub)
 ├── githubSync.js           # Salvataggio, eliminazione e sync modelli via GitHub REST API
 ├── localStore.js           # Mirror locale IndexedDB e pianificazione sync bidirezionale
+├── editorTools.js          # Utility Notepad (Trova, Sostituisci, Vai a riga, Riga/Colonna)
 ├── manifest.json           # Web App Manifest (percorsi relativi)
 ├── sw.js                   # Service Worker Network-First
 ├── start.bat / start.sh    # Script di avvio server locale cross-platform
