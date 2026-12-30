@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.14.3] - 2026-12-30
+
+### Changed
+- **Scrollbar più grandi e comode da afferrare** (`style.css`): spessore aumentato da `7px` a `11px` e lunghezza minima del thumb (`min-height` / `min-width`) impostata a `44px`.
+
 ## [0.14.2] - 2026-12-30
 
 ### Fixed
