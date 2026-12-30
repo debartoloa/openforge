@@ -10,23 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.15.5';
-import { createPreview3D } from './preview3d.js?v=0.15.5';
-import { createGalleryController } from './gallery.js?v=0.15.5';
-import { createGitHubSyncController } from './githubSync.js?v=0.15.5';
+} from './threeMF.js?v=0.15.6';
+import { createPreview3D } from './preview3d.js?v=0.15.6';
+import { createGalleryController } from './gallery.js?v=0.15.6';
+import { createGitHubSyncController } from './githubSync.js?v=0.15.6';
 import {
   findMatches,
   replaceAllMatches,
   getLineColFromIndex,
   getRangeForLine,
-} from './editorTools.js?v=0.15.5';
+} from './editorTools.js?v=0.15.6';
 
-export const APP_VERSION = 'v0.15.5';
+export const APP_VERSION = 'v0.15.6';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.5 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.6 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -427,7 +427,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.15.5', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.15.6', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -1581,6 +1581,22 @@ function bootstrap() {
   }
 
   bindEvents();
+  // Forza il repaint immediato del thumb scrollbar su Chromium al solo mouseenter/mouseleave
+  document
+    .querySelectorAll('.scad-editor, .console-output, .sync-modal-list, .modal-panel, .gallery-view')
+    .forEach((node) => {
+      node.addEventListener('mouseenter', () => {
+        node.classList.add('scroll-hover');
+        // Forza invalidazione del layer scrollbar in Chromium senza spostare lo scroll
+        const top = node.scrollTop;
+        node.scrollTop = top;
+      });
+      node.addEventListener('mouseleave', () => {
+        node.classList.remove('scroll-hover');
+        const top = node.scrollTop;
+        node.scrollTop = top;
+      });
+    });
   syncFastPreviewUI();
   gallery = createGalleryController({
     onLog: appendLog,

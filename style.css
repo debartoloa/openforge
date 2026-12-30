@@ -141,10 +141,15 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .scad-editor:hover::-webkit-scrollbar-track,
+.scad-editor.scroll-hover::-webkit-scrollbar-track,
 .console-output:hover::-webkit-scrollbar-track,
+.console-output.scroll-hover::-webkit-scrollbar-track,
 .sync-modal-list:hover::-webkit-scrollbar-track,
+.sync-modal-list.scroll-hover::-webkit-scrollbar-track,
 .modal-panel:hover::-webkit-scrollbar-track,
-.gallery-view:hover::-webkit-scrollbar-track {
+.modal-panel.scroll-hover::-webkit-scrollbar-track,
+.gallery-view:hover::-webkit-scrollbar-track,
+.gallery-view.scroll-hover::-webkit-scrollbar-track {
   background-color: rgba(15, 23, 42, 0.28);
 }
 
@@ -181,31 +186,49 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .scad-editor:hover::-webkit-scrollbar-thumb,
+.scad-editor.scroll-hover::-webkit-scrollbar-thumb,
 .console-output:hover::-webkit-scrollbar-thumb,
+.console-output.scroll-hover::-webkit-scrollbar-thumb,
 .sync-modal-list:hover::-webkit-scrollbar-thumb,
+.sync-modal-list.scroll-hover::-webkit-scrollbar-thumb,
 .modal-panel:hover::-webkit-scrollbar-thumb,
-.gallery-view:hover::-webkit-scrollbar-thumb {
-  background-color: transparent;
+.modal-panel.scroll-hover::-webkit-scrollbar-thumb,
+.gallery-view:hover::-webkit-scrollbar-thumb,
+.gallery-view.scroll-hover::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
   box-shadow: inset 0 0 0 10px var(--scrollbar-thumb);
   border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 .scad-editor:hover::-webkit-scrollbar-thumb:hover,
+.scad-editor.scroll-hover::-webkit-scrollbar-thumb:hover,
 .console-output:hover::-webkit-scrollbar-thumb:hover,
+.console-output.scroll-hover::-webkit-scrollbar-thumb:hover,
 .sync-modal-list:hover::-webkit-scrollbar-thumb:hover,
+.sync-modal-list.scroll-hover::-webkit-scrollbar-thumb:hover,
 .modal-panel:hover::-webkit-scrollbar-thumb:hover,
-.gallery-view:hover::-webkit-scrollbar-thumb:hover {
-  background-color: transparent;
+.modal-panel.scroll-hover::-webkit-scrollbar-thumb:hover,
+.gallery-view:hover::-webkit-scrollbar-thumb:hover,
+.gallery-view.scroll-hover::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
   box-shadow: inset 0 0 0 10px var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
 }
 
 .scad-editor:hover::-webkit-scrollbar-thumb:active,
+.scad-editor.scroll-hover::-webkit-scrollbar-thumb:active,
 .console-output:hover::-webkit-scrollbar-thumb:active,
+.console-output.scroll-hover::-webkit-scrollbar-thumb:active,
 .sync-modal-list:hover::-webkit-scrollbar-thumb:active,
+.sync-modal-list.scroll-hover::-webkit-scrollbar-thumb:active,
 .modal-panel:hover::-webkit-scrollbar-thumb:active,
-.gallery-view:hover::-webkit-scrollbar-thumb:active {
-  background-color: transparent;
+.modal-panel.scroll-hover::-webkit-scrollbar-thumb:active,
+.gallery-view:hover::-webkit-scrollbar-thumb:active,
+.gallery-view.scroll-hover::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
   box-shadow: inset 0 0 0 10px var(--scrollbar-thumb-active);
+  background-clip: padding-box;
 }
 
 /* Fallback standard SOLO per Firefox (-moz-appearance non è supportato da Chrome/Edge/Safari) */

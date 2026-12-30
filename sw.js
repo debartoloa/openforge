@@ -4,22 +4,22 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const SW_VERSION = 'v0.15.5';
+const SW_VERSION = 'v0.15.6';
 const CACHE_NAME = `openforge-${SW_VERSION}`;
 // Solo asset statici core dell'app: i modelli della Galleria (models/*) sono dinamici
 // (aggiunti/eliminati via GitHub API) e vengono cachati a runtime dal fetch handler e da IndexedDB.
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.15.5',
-  './app.js?v=0.15.5',
-  './threeMF.js?v=0.15.5',
-  './preview3d.js?v=0.15.5',
-  './gallery.js?v=0.15.5',
-  './githubSync.js?v=0.15.5',
-  './localStore.js?v=0.15.5',
-  './editorTools.js?v=0.15.5',
-  './worker.js?v=0.15.5',
+  './style.css?v=0.15.6',
+  './app.js?v=0.15.6',
+  './threeMF.js?v=0.15.6',
+  './preview3d.js?v=0.15.6',
+  './gallery.js?v=0.15.6',
+  './githubSync.js?v=0.15.6',
+  './localStore.js?v=0.15.6',
+  './editorTools.js?v=0.15.6',
+  './worker.js?v=0.15.6',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

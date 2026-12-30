@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.6] - 2026-12-30
+
+### Fixed
+- Aggiunto listener `mouseenter` / `mouseleave` (`.scroll-hover` + `scrollTop = scrollTop`) sui riquadri scrollabili in `app.js` per forzare su Chromium il repaint istantaneo del thumb della scrollbar al solo passaggio del mouse, senza bisogno di cliccare.
+
 ## [0.15.5] - 2026-12-30
 
 ### Changed
