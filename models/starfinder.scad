@@ -1,7 +1,7 @@
 // =========================================================
 // STARFINDER - GUSCIO RASPBERRY PI 2B / B+ CON TORRETTA CAM
 // 4 pezzi separati: Base PCB, Coperchio Base, Torretta, Coperchio Torretta
-// Clip PLA su base/coperchio e torretta + micro-denti esterni su coperchio cam
+// Clip PLA su base/coperchio e torretta + coperchio cam a cornice su 3 lati
 // Unità: millimetri (mm)
 // =========================================================
 
@@ -86,12 +86,13 @@ clip_rientro = 1.0;  // Rientro dal bordo esterno torretta
 clip_dente   = 0.85; // Dentino addolcito per PLA
 clip_gioco_z = 0.25; // Gioco verticale sotto il coperchio
 
-/* [Micro-denti Esterni Coperchio Torretta (tarati per PLA)] */
-cop_clip_larg  = 10.0; // Altezza aletta laterale lungo Z
-cop_clip_spess = 1.1;  // Spessore elastico aletta per PLA
-cop_clip_lung  = 8.5;  // Lunghezza aletta verso il fianco della torretta
+/* [Cornice 3 Lati + Micro-denti Coperchio Torretta (tarati per PLA)] */
+cop_clip_larg  = 10.0; // Altezza aletta elastica lungo Z
+cop_clip_spess = 1.1;  // Spessore uniforme cornice e alette
+cop_clip_lung  = 8.5;  // Profondità a filo di cornice e alette
 cop_clip_dente = 0.6;  // Sporgenza micro-dente smussato a 45°
-cop_clip_gioco = 0.2;  // Gioco laterale tra fianco torretta e aletta
+cop_clip_gioco = 0.2;  // Gioco tra esterno torretta e interno cornice
+cop_scarico    = 1.2;  // Larghezza fessura di scarico sopra/sotto ogni aletta
 
 /* [Foro Obiettivo] */
 diam_foro_lente = 14.5;
@@ -256,7 +257,6 @@ module profilo_esterno_2d() {
 }
 
 module clip_aggancio_singola(lato) {
-    // Limite interno a filo con la parete del vano PCB
     y_int_limite = cam_larg/2 - cam_parete;
     y_est_clip   = cam_larg/2 - clip_rientro;
     y_int_clip   = max(y_int_limite, y_est_clip - 1.2);
@@ -283,10 +283,10 @@ module torretta() {
     z_centro_pcb = cam_alt * 0.56;
 
     // Quote scalfature esterne per i micro-denti del coperchio torretta
-    scalf_prof = 0.65;                  // Profondità sul fianco (lascia 1.55 mm pieni)
-    scalf_x_w  = 2.4;                   // Larghezza scalfatura lungo X
-    scalf_x_c  = cam_prof/2 - 6.1;      // Centrata sulla cresta del micro-dente
-    scalf_z_h  = cop_clip_larg + 0.6;   // Altezza scalfatura (blocca anche Z)
+    scalf_prof = 0.65;                // Profondità sul fianco (lascia 1.55 mm pieni)
+    scalf_x_w  = 2.4;                 // Larghezza scalfatura lungo X
+    scalf_x_c  = cam_prof/2 - 6.1;    // Centrata sulla cresta del micro-dente
+    scalf_z_h  = cop_clip_larg + 0.6; // Altezza scalfatura (blocca anche Z)
 
     union() {
         // Corpo principale con vano anteriore profondo e 2 scalfature esterne
@@ -339,7 +339,7 @@ module torretta() {
 }
 
 // =========================================================
-// 4. COPERCHIO TORRETTA (Piastrina frontale + 2 micro-denti esterni)
+// 4. COPERCHIO TORRETTA (Cornice 3 lati a filo + 2 alette con scarichi)
 // =========================================================
 module micro_clip_coperchio_pos() {
     y_int   = cam_larg/2 + cop_clip_gioco;
@@ -349,7 +349,7 @@ module micro_clip_coperchio_pos() {
     x1 = -5.0;
     x2 = x1 - cop_clip_dente; // Rampa 45° verso l'interno
     x3 = x2 - 1.0;            // Cresta piatta di aggancio
-    x4 = -cop_clip_lung;      // Punta smussata d'invito
+    x4 = -cop_clip_lung;      // Punta a filo con la cornice
 
     translate([0, 0, cam_alt/2 - cop_clip_larg/2])
         linear_extrude(height = cop_clip_larg)
@@ -365,15 +365,40 @@ module micro_clip_coperchio_pos() {
 }
 
 module coperchio_torretta() {
-    w_cop = cam_larg + 2 * (cop_clip_gioco + cop_clip_spess);
+    w_int = cam_larg + 2 * cop_clip_gioco;
+    w_cop = w_int + 2 * cop_clip_spess;
+    h_int = cam_alt + cop_clip_gioco;
+    h_cop = h_int + cop_clip_spess;
 
     difference() {
         union() {
-            // Piastrina frontale raccordata a filo con le due alette esterne
+            // Piastrina frontale raccordata a filo con la cornice su 3 lati
             translate([0, -w_cop/2, 0])
-                cube([cam_piastra_sp, w_cop, cam_alt]);
+                cube([cam_piastra_sp, w_cop, h_cop]);
 
-            // 2 Alette laterali esterne con micro-denti smussati a 45°
+            // Cornice esterna continua su 3 lati (fianchi Y+/Y- e tetto Z+, aperta sotto)
+            difference() {
+                translate([-cop_clip_lung, -w_cop/2, 0])
+                    cube([cop_clip_lung + 0.2, w_cop, h_cop]);
+
+                // Svuotamento interno per abbracciare la torretta
+                translate([-cop_clip_lung - 0.5, -w_int/2, -1])
+                    cube([cop_clip_lung + 0.5, w_int, h_int + 1]);
+
+                // Scarico laterale completo attorno alle 2 alette (lascia le linguette libere)
+                translate([
+                    -cop_clip_lung - 0.5,
+                    -w_cop/2 - 1,
+                    cam_alt/2 - cop_clip_larg/2 - cop_scarico
+                ])
+                    cube([
+                        cop_clip_lung + 0.5,
+                        w_cop + 2,
+                        cop_clip_larg + 2 * cop_scarico
+                    ]);
+            }
+
+            // 2 Alette elastiche con micro-denti, a filo con la cornice esterna
             micro_clip_coperchio_pos();
             mirror([0, 1, 0])
                 micro_clip_coperchio_pos();
@@ -429,7 +454,7 @@ else if (modalita == "stampa") {
         rotate([90, 0, 0])
         torretta();
 
-    // 4. Coperchio torretta sdraiato sulla faccia frontale su Z = 0 (alette verso l'alto)
+    // 4. Coperchio torretta sdraiato sulla faccia frontale su Z = 0 (cornice verso l'alto)
     translate([lungh_ext/2 + 25, 48, cam_piastra_sp])
         rotate([0, 90, 0])
         coperchio_torretta();
