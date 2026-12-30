@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.13.0] - 2026-12-30
+
+### Added
+- Pulsante flottante **Espandi / Riduci a tutto schermo** direttamente nell'angolo in alto a destra del canvas **Anteprima 3D**, con vista modale fullscreen (`is-fullscreen`), controlli completi (orbit, zoom, pan, Centra, Griglia, Wireframe) e chiusura tramite icona, backdrop o tasto `Esc`.
+
 ## [0.12.1] - 2026-12-30
 
 ### Changed

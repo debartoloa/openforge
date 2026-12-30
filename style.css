@@ -1609,6 +1609,80 @@ textarea {
   border-left: 1px solid rgba(148, 163, 184, 0.28);
 }
 
+/* Pulsante espandi a tutto schermo sul canvas 3D + modale fullscreen */
+.preview-expand-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(7, 11, 20, 0.76);
+  color: var(--text-primary);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.preview-expand-btn:hover {
+  border-color: var(--accent-cyan-bright);
+  background: rgba(14, 165, 233, 0.2);
+  color: var(--accent-cyan-bright);
+  transform: translateY(-1px);
+}
+
+.preview-expand-btn:active {
+  transform: scale(0.95);
+}
+
+.preview-expand-btn svg[hidden] {
+  display: none;
+}
+
+.preview-fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 170;
+  background: rgba(2, 6, 23, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.preview-fs-backdrop[hidden] {
+  display: none;
+}
+
+.panel-preview.is-fullscreen {
+  position: fixed;
+  inset: 16px;
+  z-index: 180;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-color: var(--border-strong);
+  box-shadow:
+    0 28px 80px -12px rgba(2, 6, 23, 0.96),
+    0 0 36px -8px rgba(56, 189, 248, 0.42);
+}
+
+.panel-preview.is-fullscreen .preview-viewport {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+@media (max-width: 600px) {
+  .panel-preview.is-fullscreen {
+    inset: 8px;
+  }
+}
+
 /* Badge conteggio Galleria nell'header */
 .gallery-count-badge {
   display: inline-flex;

@@ -10,17 +10,17 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.12.1';
-import { createPreview3D } from './preview3d.js?v=0.12.1';
-import { createGalleryController } from './gallery.js?v=0.12.1';
-import { createGitHubSyncController } from './githubSync.js?v=0.12.1';
+} from './threeMF.js?v=0.13.0';
+import { createPreview3D } from './preview3d.js?v=0.13.0';
+import { createGalleryController } from './gallery.js?v=0.13.0';
+import { createGitHubSyncController } from './githubSync.js?v=0.13.0';
 
-export const APP_VERSION = 'v0.12.1';
+export const APP_VERSION = 'v0.13.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.12.1 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.13.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -85,6 +85,7 @@ let preview3d = null;
 let previewHasMesh = false;
 let previewGridVisible = true;
 let previewWireframe = false;
+let previewFullscreen = false;
 let gallery = null;
 
 // Riferimenti DOM
@@ -145,6 +146,11 @@ const el = {
   btnUpdateLater: document.getElementById('btn-update-later'),
   btnUpdateClose: document.getElementById('btn-update-close'),
 
+  previewPanel: document.getElementById('preview-panel'),
+  previewFsBackdrop: document.getElementById('preview-fs-backdrop'),
+  btnPreviewExpand: document.getElementById('btn-preview-expand'),
+  iconPreviewExpand: document.getElementById('icon-preview-expand'),
+  iconPreviewCollapse: document.getElementById('icon-preview-collapse'),
   previewHost: document.getElementById('preview-canvas-host'),
   previewOverlay: document.getElementById('preview-overlay'),
   previewOverlayTitle: document.getElementById('preview-overlay-title'),
@@ -369,7 +375,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.12.1', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.13.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -1097,6 +1103,38 @@ function bindEvents() {
     previewWireframe = !previewWireframe;
     if (preview3d) preview3d.setWireframe(previewWireframe);
     syncPreviewControls();
+  });
+
+  const setPreviewFullscreen = (enabled) => {
+    previewFullscreen = Boolean(enabled);
+    el.previewPanel?.classList.toggle('is-fullscreen', previewFullscreen);
+    if (el.previewFsBackdrop) el.previewFsBackdrop.hidden = !previewFullscreen;
+    if (el.iconPreviewExpand) el.iconPreviewExpand.hidden = previewFullscreen;
+    if (el.iconPreviewCollapse) el.iconPreviewCollapse.hidden = !previewFullscreen;
+    if (el.btnPreviewExpand) {
+      el.btnPreviewExpand.setAttribute('aria-pressed', String(previewFullscreen));
+      el.btnPreviewExpand.setAttribute(
+        'aria-label',
+        previewFullscreen ? 'Riduci anteprima 3D' : 'Espandi anteprima 3D a tutto schermo'
+      );
+      el.btnPreviewExpand.title = previewFullscreen
+        ? 'Riduci anteprima (Esc)'
+        : 'Espandi a tutto schermo (Esc per uscire)';
+    }
+  };
+
+  el.btnPreviewExpand?.addEventListener('click', () => {
+    setPreviewFullscreen(!previewFullscreen);
+  });
+
+  el.previewFsBackdrop?.addEventListener('click', () => {
+    setPreviewFullscreen(false);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && previewFullscreen) {
+      setPreviewFullscreen(false);
+    }
   });
 
   // Toggle Anteprima rapida
