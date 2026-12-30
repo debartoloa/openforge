@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.14.4] - 2026-12-30
+
+### Changed
+- Spessore delle scrollbar aumentato da `11px` a `14px` (`style.css`).
+
 ## [0.14.3] - 2026-12-30
 
 ### Changed
