@@ -2,6 +2,13 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.11.0] - 2026-12-30
+
+### Added
+- **Modalità Anteprima rapida (`$fn ≤ 16`) attiva di default:** switch dedicato nel Hero Command Banner che riduce in modo non distruttivo `$fn`, `fn_res`, `$fa` e `$fs` su una copia in memoria (`applyFastPreviewResolution()` in `threeMF.js`), preservando commenti, stringhe e poligoni bassi (es. `$fn = 6`).
+- Badge ambra espliciti **`Bozza · $fn ≤ 16`** sull'header di Anteprima 3D e **`Bozza (export: qualità piena)`** su Riepilogo Mesh quando la mesh visualizzata è a bassa risoluzione.
+- **Export sempre a qualità piena:** cliccando **Scarica .3MF** o **Scarica .STL** da una bozza, OpenForge ricompila automaticamente il codice originale a qualità piena, aggiorna la vista e scarica il file; se già a qualità piena riutilizza i buffer pronti senza ricalcolare.
+
 ## [0.10.0] - 2026-12-29
 
 ### Changed

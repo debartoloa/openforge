@@ -263,6 +263,97 @@ textarea {
   border-radius: 12px;
 }
 
+/* Toggle Anteprima rapida & badge Bozza */
+.fast-preview-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(9, 15, 29, 0.85);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.fast-preview-toggle:hover {
+  border-color: rgba(148, 163, 184, 0.48);
+  color: var(--text-primary);
+}
+
+.fast-preview-toggle.active {
+  border-color: var(--accent-amber-border);
+  background: var(--accent-amber-bg);
+  color: #fde68a;
+}
+
+.fast-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fast-toggle-left small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.fast-toggle-pill {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.45);
+  flex-shrink: 0;
+  transition: background-color 0.18s ease;
+}
+
+.fast-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.fast-preview-toggle.active .fast-toggle-pill {
+  background: var(--accent-amber);
+}
+
+.fast-preview-toggle.active .fast-toggle-knob {
+  transform: translateX(16px);
+  background: #04131c;
+}
+
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #fde68a;
+  background: var(--accent-amber-bg);
+  border: 1px solid var(--accent-amber-border);
+}
+
+.draft-badge[hidden] {
+  display: none;
+}
+
 .brand-text {
   display: flex;
   flex-direction: column;

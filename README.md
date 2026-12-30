@@ -2,14 +2,15 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.10.0` (pre-release)
+**Versione corrente:** `v0.11.0` (pre-release)
 
 ## Funzionalità principali
 
 - **Zero override nascosti:** il codice scritto nell'editor viene passato integralmente a `openscad-wasm` senza flag `-D` nascosti e con una nuova istanza WASM pulita a ogni compilazione.
 - **Compilazione in Web Worker con font nativi per `text()`:** `openscad-wasm@0.0.4` gira in un thread separato (`worker.js`) con `fontconfig` e i font **Liberation Sans / Mono 2.1.5** (`SIL OFL 1.1`) montati nel FS virtuale (`/fonts/fonts.conf`), più fallback automatico così `text()` non fallisce mai in silenzio.
 - **Chiave di compilazione & anti-mesh obsoleta:** ogni modifica al sorgente `.scad` o al testo calcola una nuova `compileKey` e invalida l'export precedente, impedendo di scaricare per errore una vecchia mesh.
-- **Doppia esportazione `.3mf` e `.stl` senza ricompilare:** una singola compilazione genera la mesh STL e impacchetta il `.3mf` via **JSZip** (`threeMF.js`); puoi scaricare entrambi i formati con lo stesso nome file impostato in UI.
+- **Anteprima rapida predefinita (`$fn ≤ 16`) con export sempre a qualità piena:** lo switch **Anteprima rapida** è attivo di default per velocizzare la compilazione durante le modifiche (senza alterare l'editor e preservando poligoni bassi come esagoni `$fn = 6`); cliccando **Scarica .3MF** o **Scarica .STL** da una bozza, OpenForge ricompila automaticamente alla qualità piena originale prima del download.
+- **Doppia esportazione `.3mf` e `.stl` senza ricompilare:** una singola compilazione a qualità piena genera la mesh STL e impacchetta il `.3mf` via **JSZip** (`threeMF.js`); puoi scaricare entrambi i formati con lo stesso nome file impostato in UI.
 - **Anteprima 3D interattiva (Three.js + OrbitControls):** viewport Z-up con piano `Z = 0`, assi X/Y/Z, inquadramento automatico, illuminazione CAD dark sci-fi, linee spigoli e controlli rapidi **Centra**, **Griglia** e **Wireframe** — riutilizza la mesh già parsata senza ricompilare.
 - **Galleria Modelli SCAD integrata (`models/`):** catalogo versionato sul repository (`models/catalog.json` + file `.scad`) accessibile dal pulsante **Galleria** nell'header, con ricerca testuale, filtri per categoria, **Carica** e **Carica e Compila** in un clic (disponibile anche offline tramite precache SW).
 - **Feedback asincrono & Log trasparente:** FSM esplicita con stati di attesa, spinner, pulsanti disabilitati durante il lavoro, banner di errore persistente con causa specifica (incluso numero di riga se presente) e console `stdout`/`stderr`.

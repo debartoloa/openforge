@@ -10,12 +10,13 @@ import {
   extractFilenameFromScad,
   validateScadClipboard,
   computeCompileKey,
+  applyFastPreviewResolution,
 } from '../threeMF.js';
 import { filterCatalogModels, extractCategories } from '../gallery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.10.0';
+const EXPECTED_VERSION = 'v0.11.0';
 
 let passed = 0;
 let failed = 0;
@@ -234,8 +235,8 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.10.0'), 'preview3d.js mancante nel precache SW');
-  assert.ok(swJs.includes('./gallery.js?v=0.10.0'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.11.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.11.0'), 'gallery.js mancante nel precache SW');
   assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
   assert.ok(swJs.includes('./models/previews/vape_dock.png'), 'Anteprima PNG mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
@@ -290,13 +291,38 @@ test('Font Liberation TTF validi in assets/fonts/ e montaggio fontconfig in work
   assert.ok(workerJs.includes('classifyStderrLine'), 'Classificazione stderr mancante in worker.js');
 });
 
-test('computeCompileKey cambia ad ogni modifica del testo o dei font', () => {
-  const k1 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5');
-  const k2 = computeCompileKey('text("VAPE DOCK 2");', 'liberation-2.1.5');
-  const k3 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.6');
+test('computeCompileKey cambia ad ogni modifica del testo, font o qualityMode', () => {
+  const k1 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5', 'full');
+  const k2 = computeCompileKey('text("VAPE DOCK 2");', 'liberation-2.1.5', 'full');
+  const k3 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.6', 'full');
+  const k4 = computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5', 'fast');
   assert.notEqual(k1, k2);
   assert.notEqual(k1, k3);
-  assert.equal(k1, computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5'));
+  assert.notEqual(k1, k4);
+  assert.equal(k1, computeCompileKey('text("VAPE DOCK");', 'liberation-2.1.5', 'full'));
+});
+
+test('applyFastPreviewResolution: abbassa $fn/fn_res alti preservando esagoni, commenti e stringhe', () => {
+  const src = [
+    '// $fn = 96 nel commento non va toccato',
+    '$fn = 48;',
+    'fn_res = 64;',
+    'label = "$fn = 100";',
+    'cylinder(h=5, r=4, $fn=6); // esagono deve restare 6!',
+    'cylinder(h=10, r=8, $fn=90);',
+  ].join('\n');
+  const res = applyFastPreviewResolution(src, { maxFn: 16 });
+  assert.equal(res.modified, true);
+  assert.ok(res.code.includes('// $fn = 96 nel commento non va toccato'));
+  assert.ok(res.code.includes('$fn = 16;'));
+  assert.ok(res.code.includes('fn_res = 16;'));
+  assert.ok(res.code.includes('label = "$fn = 100";'));
+  assert.ok(res.code.includes('$fn=6);'));
+  assert.ok(res.code.includes('$fn=16);'));
+
+  // Script senza parametri di risoluzione -> antepone $fa/$fs
+  const bare = applyFastPreviewResolution('sphere(r=10);');
+  assert.ok(bare.code.startsWith('$fa = 18; $fs = 1.8;\n'));
 });
 
 test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD valida', () => {

@@ -417,14 +417,110 @@ export function validateScadClipboard(rawText) {
 }
 
 /**
- * Calcola una chiave deterministica (dual FNV-1a 32-bit + lunghezza) sull'intero sorgente .scad
- * e sulla firma dei font montati, evitando riutilizzi di mesh obsolete dopo modifiche al testo/parametri.
+ * Riduce in modo non distruttivo la risoluzione delle curve su una copia in memoria del codice .scad
+ * per velocizzare l'anteprima rapida, preservando commenti, stringhe e poligoni bassi (es. $fn=6 esagoni).
+ * @param {string} code
+ * @param {{ maxFn?: number, minFa?: number, minFs?: number }} [opts]
+ * @returns {{ code: string, modified: boolean, maxFn: number }}
+ */
+export function applyFastPreviewResolution(code, opts = {}) {
+  const maxFn = Number.isFinite(opts.maxFn) ? opts.maxFn : 16;
+  const minFa = Number.isFinite(opts.minFa) ? opts.minFa : 18;
+  const minFs = Number.isFinite(opts.minFs) ? opts.minFs : 1.8;
+
+  if (typeof code !== 'string' || code.length === 0) {
+    return { code: '', modified: false, maxFn };
+  }
+
+  let modified = false;
+  let sawAnyResolutionParam = false;
+
+  // Tokenizza preservando commenti (//, /* */) e stringhe ("...") intatti
+  const tokenRe = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|[^/"']+|./g;
+  const parts = code.match(tokenRe) || [code];
+
+  const transformed = parts
+    .map((part) => {
+      if (part.startsWith('//') || part.startsWith('/*') || part.startsWith('"')) {
+        return part;
+      }
+
+      let chunk = part;
+
+      // 1. Cap di $fn = <N> (globale o inline) solo se N > maxFn (preserva esagoni/triangoli)
+      chunk = chunk.replace(/(\$fn\s*=\s*)(\d+(?:\.\d+)?)/g, (full, prefix, numStr) => {
+        sawAnyResolutionParam = true;
+        const val = Number.parseFloat(numStr);
+        if (val > maxFn) {
+          modified = true;
+          return `${prefix}${maxFn}`;
+        }
+        return full;
+      });
+
+      // 2. Cap di variabili comuni di risoluzione (es. fn_res = 48;) solo se > maxFn
+      chunk = chunk.replace(
+        /(\b(?:fn_res|fn_detail|fn_curve|curve_fn)\s*=\s*)(\d+(?:\.\d+)?)/gi,
+        (full, prefix, numStr) => {
+          sawAnyResolutionParam = true;
+          const val = Number.parseFloat(numStr);
+          if (val > maxFn) {
+            modified = true;
+            return `${prefix}${maxFn}`;
+          }
+          return full;
+        }
+      );
+
+      // 3. Alza $fa troppo bassi (< minFa)
+      chunk = chunk.replace(/(\$fa\s*=\s*)(\d+(?:\.\d+)?)/g, (full, prefix, numStr) => {
+        sawAnyResolutionParam = true;
+        const val = Number.parseFloat(numStr);
+        if (val > 0 && val < minFa) {
+          modified = true;
+          return `${prefix}${minFa}`;
+        }
+        return full;
+      });
+
+      // 4. Alza $fs troppo piccoli (< minFs)
+      chunk = chunk.replace(/(\$fs\s*=\s*)(\d+(?:\.\d+)?)/g, (full, prefix, numStr) => {
+        sawAnyResolutionParam = true;
+        const val = Number.parseFloat(numStr);
+        if (val > 0 && val < minFs) {
+          modified = true;
+          return `${prefix}${minFs}`;
+        }
+        return full;
+      });
+
+      return chunk;
+    })
+    .join('');
+
+  // Se lo script non definisce nessun parametro di risoluzione, antepone $fa/$fs rapidi
+  if (!sawAnyResolutionParam) {
+    modified = true;
+    return {
+      code: `$fa = ${minFa}; $fs = ${minFs};\n${transformed}`,
+      modified,
+      maxFn,
+    };
+  }
+
+  return { code: transformed, modified, maxFn };
+}
+
+/**
+ * Calcola una chiave deterministica (dual FNV-1a 32-bit + lunghezza) sull'intero sorgente .scad,
+ * sulla firma dei font montati e sulla modalità di qualità ('full' | 'fast').
  * @param {string} code
  * @param {string} [fontSignature='liberation-2.1.5']
+ * @param {string} [qualityMode='full']
  * @returns {string}
  */
-export function computeCompileKey(code, fontSignature = 'liberation-2.1.5') {
-  const input = `${fontSignature}\u0000${String(code ?? '')}`;
+export function computeCompileKey(code, fontSignature = 'liberation-2.1.5', qualityMode = 'full') {
+  const input = `${qualityMode}\u0000${fontSignature}\u0000${String(code ?? '')}`;
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
   for (let i = 0; i < input.length; i += 1) {
@@ -439,7 +535,7 @@ export function computeCompileKey(code, fontSignature = 'liberation-2.1.5') {
 
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.10.0');
+  const appName = escapeXml(options.appName || 'OpenForge v0.11.0');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>

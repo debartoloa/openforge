@@ -245,7 +245,7 @@ async function ensureEngineLoaded() {
 
 self.addEventListener('message', async (event) => {
   const data = event.data || {};
-  const { type, code, jobId, compileKey } = data;
+  const { type, code, jobId, compileKey, qualityMode = 'full' } = data;
 
   if (type === 'INIT') {
     try {
@@ -296,7 +296,10 @@ self.addEventListener('message', async (event) => {
 
       self.postMessage({
         type: 'STATUS',
-        message: 'Compilazione geometria in corso...',
+        message:
+          qualityMode === 'fast'
+            ? 'Compilazione anteprima rapida (bozza)...'
+            : 'Compilazione geometria a qualità piena...',
         jobId,
       });
 
@@ -417,6 +420,7 @@ self.addEventListener('message', async (event) => {
           durationMs,
           jobId,
           compileKey,
+          qualityMode,
           warnings: diagnosticWarnings,
           mountedFontsCount,
         },

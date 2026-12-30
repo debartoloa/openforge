@@ -9,16 +9,17 @@ import {
   extractFilenameFromScad,
   validateScadClipboard,
   computeCompileKey,
-} from './threeMF.js?v=0.10.0';
-import { createPreview3D } from './preview3d.js?v=0.10.0';
-import { createGalleryController } from './gallery.js?v=0.10.0';
+  applyFastPreviewResolution,
+} from './threeMF.js?v=0.11.0';
+import { createPreview3D } from './preview3d.js?v=0.11.0';
+import { createGalleryController } from './gallery.js?v=0.11.0';
 
-export const APP_VERSION = 'v0.10.0';
+export const APP_VERSION = 'v0.11.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.10.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.11.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -73,7 +74,9 @@ let activeJobId = 0;
 let activeCompileKey = null;
 let workerFontSignature = 'liberation-2.1.5';
 let compileTimer = null;
-let lastCompiled = null; // { compileKey, threeMfBlob, stlBlob }
+let lastCompiled = null; // { compileKey, qualityMode, threeMfBlob, stlBlob }
+let fastPreviewEnabled = true;
+let pendingExportFormat = null; // null | '3mf' | 'stl'
 let deferredInstallPrompt = null;
 let filenameManuallyEdited = false;
 let loadedFileBaseName = null;
@@ -102,9 +105,12 @@ const el = {
   btnClear: document.getElementById('btn-clear'),
 
   outputName: document.getElementById('output-filename'),
+  btnFastPreview: document.getElementById('btn-fast-preview'),
   btnExport: document.getElementById('btn-export'),
   btnDownload3mf: document.getElementById('btn-download-3mf'),
   btnDownloadStl: document.getElementById('btn-download-stl'),
+  previewDraftBadge: document.getElementById('preview-draft-badge'),
+  meshDraftBadge: document.getElementById('mesh-draft-badge'),
 
   errorBanner: document.getElementById('error-banner'),
   errorTitle: document.getElementById('error-title'),
@@ -177,6 +183,19 @@ function syncPreviewControls() {
     el.btnPreviewGrid.classList.toggle('active', previewGridVisible);
     el.btnPreviewGrid.setAttribute('aria-pressed', String(previewGridVisible));
   }
+}
+
+/**
+ * Aggiorna lo stato visivo del toggle Anteprima rapida e dei badge Bozza.
+ */
+function syncFastPreviewUI() {
+  if (el.btnFastPreview) {
+    el.btnFastPreview.classList.toggle('active', fastPreviewEnabled);
+    el.btnFastPreview.setAttribute('aria-pressed', String(fastPreviewEnabled));
+  }
+  const isDraftMesh = Boolean(lastCompiled && lastCompiled.qualityMode === 'fast');
+  if (el.previewDraftBadge) el.previewDraftBadge.hidden = !isDraftMesh;
+  if (el.meshDraftBadge) el.meshDraftBadge.hidden = !isDraftMesh;
 }
 
 /**
@@ -349,7 +368,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.10.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.11.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -419,6 +438,7 @@ async function handleWorkerMessage(event) {
 
   if (data.type === 'ERROR') {
     clearCompileTimer();
+    pendingExportFormat = null;
     const title = data.message || 'Errore durante la compilazione OpenSCAD.';
     appendLog('error', title);
     if (data.details) {
@@ -454,8 +474,15 @@ async function handleWorkerMessage(event) {
         appName: `OpenForge ${APP_VERSION}`,
       });
 
-      lastCompiled = { compileKey: data.compileKey || activeCompileKey, threeMfBlob, stlBlob };
+      const resolvedQuality = data.qualityMode === 'fast' ? 'fast' : 'full';
+      lastCompiled = {
+        compileKey: data.compileKey || activeCompileKey,
+        qualityMode: resolvedQuality,
+        threeMfBlob,
+        stlBlob,
+      };
       updateMeshSummary(stats, stlBlob.size, data.durationMs);
+      syncFastPreviewUI();
 
       // Aggiorna anteprima 3D riutilizzando meshData già parsata (errori WebGL non bloccano il download)
       if (preview3d) {
@@ -485,17 +512,35 @@ async function handleWorkerMessage(event) {
         );
       }
 
+      const qualityTag = resolvedQuality === 'fast' ? 'BOZZA ($fn <= 16)' : 'QUALITA PIENA';
       appendLog(
         'success',
-        `Compilazione completata: pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
+        `Compilazione completata [${qualityTag}]: pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
       );
 
+      // Se l'utente aveva richiesto un export da una bozza, avvia subito il download a qualità piena
+      const requestedFormat = pendingExportFormat;
+      pendingExportFormat = null;
+      if (requestedFormat && resolvedQuality === 'full') {
+        const targetBlob = requestedFormat === 'stl' ? stlBlob : threeMfBlob;
+        const targetName = requestedFormat === 'stl' ? outStl : out3mf;
+        triggerDownload(targetBlob, targetName);
+        appendLog('success', `Download a qualità piena avviato: ${targetName}`);
+      }
+
       transitionTo(AppState.SUCCESS, {
-        label: warnings.length > 0 ? `Compilato con ${warnings.length} avvisi` : 'Compilazione completata',
+        label:
+          warnings.length > 0
+            ? `Compilato con ${warnings.length} avvisi`
+            : resolvedQuality === 'fast'
+              ? 'Anteprima rapida pronta (bozza)'
+              : 'Compilazione completata (qualità piena)',
         sub:
           warnings.length > 0
             ? 'Controlla i warning nella Console prima di stampare.'
-            : 'File pronti: usa "Scarica .3MF" o "Scarica .STL" quando vuoi.',
+            : resolvedQuality === 'fast'
+              ? 'Visualizzazione a bassa risoluzione: cliccando Scarica .3MF o .STL verrà rigenerato a qualità piena.'
+              : 'File pronti a qualità piena: usa "Scarica .3MF" o "Scarica .STL" quando vuoi.',
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -536,8 +581,9 @@ function triggerDownload(blob, filename) {
 
 /**
  * Avvia la compilazione del codice .scad corrente.
+ * @param {{ forceFullQuality?: boolean, pendingFormat?: '3mf'|'stl'|null }} [opts]
  */
-function startCompile() {
+function startCompile(opts = {}) {
   const code = el.editor.value;
   if (!code || code.trim().length === 0) {
     appendLog('error', 'Compilazione annullata: il codice .scad è vuoto.');
@@ -553,15 +599,33 @@ function startCompile() {
     return;
   }
 
+  const qualityMode = !opts.forceFullQuality && fastPreviewEnabled ? 'fast' : 'full';
+  const codeToCompile =
+    qualityMode === 'fast' ? applyFastPreviewResolution(code, { maxFn: 16 }).code : code;
+
   activeJobId += 1;
   const jobId = activeJobId;
-  const compileKey = computeCompileKey(code, workerFontSignature);
+  const compileKey = computeCompileKey(code, workerFontSignature, qualityMode);
   activeCompileKey = compileKey;
+  pendingExportFormat = opts.pendingFormat || null;
   lastCompiled = null; // Invalida eventuali file della compilazione precedente
-  transitionTo(AppState.COMPILING);
-  appendLog('info', `Avvio compilazione #${jobId} [${compileKey.slice(0, 8)}] (${sanitizeFilename(el.outputName.value)}.3mf)...`);
+  syncFastPreviewUI();
+
+  transitionTo(AppState.COMPILING, {
+    label:
+      qualityMode === 'fast'
+        ? 'Compilazione anteprima rapida (bozza)...'
+        : pendingExportFormat
+          ? `Compilazione a qualità piena per .${pendingExportFormat.toUpperCase()}...`
+          : 'Compilazione geometria a qualità piena...',
+  });
+  appendLog(
+    'info',
+    `Avvio compilazione #${jobId} [${qualityMode === 'fast' ? 'BOZZA $fn<=16' : 'QUALITA PIENA'} · ${compileKey.slice(0, 8)}] (${sanitizeFilename(el.outputName.value)}.3mf)...`
+  );
 
   compileTimer = setTimeout(() => {
+    pendingExportFormat = null;
     appendLog('error', `Timeout compilazione superato (${COMPILE_TIMEOUT_MS / 1000}s). Riavvio worker consigliato.`);
     initWorker();
     transitionTo(AppState.ERROR, {
@@ -572,9 +636,10 @@ function startCompile() {
 
   worker.postMessage({
     type: 'COMPILE',
-    code,
+    code: codeToCompile,
     jobId,
     compileKey,
+    qualityMode,
   });
 }
 
@@ -583,9 +648,10 @@ function startCompile() {
  */
 function invalidateCompiledIfChanged() {
   if (!lastCompiled) return;
-  const currentKey = computeCompileKey(el.editor.value, workerFontSignature);
+  const currentKey = computeCompileKey(el.editor.value, workerFontSignature, lastCompiled.qualityMode);
   if (lastCompiled.compileKey !== currentKey) {
     lastCompiled = null;
+    syncFastPreviewUI();
     el.btnDownload3mf.disabled = true;
     el.btnDownloadStl.disabled = true;
     if (currentState === AppState.SUCCESS) {
@@ -595,6 +661,27 @@ function invalidateCompiledIfChanged() {
       });
     }
   }
+}
+
+/**
+ * Esporta .3MF o .STL garantendo sempre la qualità piena definita nel codice originale.
+ */
+function handleExportDownload(format) {
+  if (!lastCompiled) return;
+  if (lastCompiled.qualityMode === 'full') {
+    const filename = `${sanitizeFilename(el.outputName.value)}.${format}`;
+    const blob = format === 'stl' ? lastCompiled.stlBlob : lastCompiled.threeMfBlob;
+    triggerDownload(blob, filename);
+    appendLog('info', `Download .${format.toUpperCase()} (qualità piena) avviato: ${filename}`);
+    return;
+  }
+
+  // L'ultima compilazione era in Anteprima rapida: ricompila automaticamente a qualità piena!
+  appendLog(
+    'info',
+    `Anteprima attuale in bozza: ricompilazione automatica a qualità piena prima del download .${format.toUpperCase()}...`
+  );
+  startCompile({ forceFullQuality: true, pendingFormat: format });
 }
 
 /**
@@ -1011,20 +1098,22 @@ function bindEvents() {
     syncPreviewControls();
   });
 
-  // Export & Download (.3MF / .STL dalla stessa compilazione)
-  el.btnExport.addEventListener('click', startCompile);
-  el.btnDownload3mf.addEventListener('click', () => {
-    if (!lastCompiled) return;
-    const filename = `${sanitizeFilename(el.outputName.value)}.3mf`;
-    triggerDownload(lastCompiled.threeMfBlob, filename);
-    appendLog('info', `Download .3MF avviato: ${filename}`);
+  // Toggle Anteprima rapida ($fn <= 16)
+  el.btnFastPreview?.addEventListener('click', () => {
+    fastPreviewEnabled = !fastPreviewEnabled;
+    syncFastPreviewUI();
+    appendLog(
+      'info',
+      fastPreviewEnabled
+        ? 'Modalità Anteprima rapida attiva ($fn <= 16). L\'export .3MF/.STL userà comunque qualità piena.'
+        : 'Modalità Qualità piena ripristinata.'
+    );
   });
-  el.btnDownloadStl.addEventListener('click', () => {
-    if (!lastCompiled) return;
-    const filename = `${sanitizeFilename(el.outputName.value)}.stl`;
-    triggerDownload(lastCompiled.stlBlob, filename);
-    appendLog('info', `Download .STL avviato: ${filename}`);
-  });
+
+  // Export & Download (.3MF / .STL sempre a qualità piena)
+  el.btnExport.addEventListener('click', () => startCompile());
+  el.btnDownload3mf.addEventListener('click', () => handleExportDownload('3mf'));
+  el.btnDownloadStl.addEventListener('click', () => handleExportDownload('stl'));
 
   // Banner errore
   el.btnRetry.addEventListener('click', () => {
@@ -1100,6 +1189,7 @@ function bootstrap() {
   }
 
   bindEvents();
+  syncFastPreviewUI();
   gallery = createGalleryController({
     onLog: appendLog,
     isEngineReady: () => engineReady,
