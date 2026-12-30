@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.5] - 2026-12-30
+
+### Changed
+- Pulsanti **Espandi / Riduci** uniformati come icona flottante quadrata (`38×38px`, solo icona) nell'angolo **in basso a destra** dentro entrambi i riquadri: **Editor OpenSCAD** (`.editor-wrapper`) e **Anteprima 3D** (`.preview-viewport`).
+
 ## [0.15.4] - 2026-12-30
 
 ### Fixed

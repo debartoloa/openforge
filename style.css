@@ -2006,10 +2006,10 @@ body::-webkit-scrollbar-thumb:hover {
   border-left: 1px solid rgba(148, 163, 184, 0.28);
 }
 
-/* Pulsante espandi a tutto schermo sul canvas 3D + modale fullscreen */
+/* Pulsante espandi a tutto schermo (in basso a destra sul canvas 3D e sull'editor) */
 .preview-expand-btn {
   position: absolute;
-  top: 10px;
+  bottom: 10px;
   right: 10px;
   z-index: 6;
   display: grid;
@@ -2025,6 +2025,15 @@ body::-webkit-scrollbar-thumb:hover {
   -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.editor-expand-btn {
+  bottom: 12px;
+  right: 18px;
+}
+
+.preview-expand-btn svg[hidden] {
+  display: none;
 }
 
 .preview-expand-btn:hover {
