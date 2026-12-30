@@ -10,16 +10,16 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.11.0';
-import { createPreview3D } from './preview3d.js?v=0.11.0';
-import { createGalleryController } from './gallery.js?v=0.11.0';
+} from './threeMF.js?v=0.11.1';
+import { createPreview3D } from './preview3d.js?v=0.11.1';
+import { createGalleryController } from './gallery.js?v=0.11.1';
 
-export const APP_VERSION = 'v0.11.0';
+export const APP_VERSION = 'v0.11.1';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.11.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.11.1 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -368,7 +368,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.11.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.11.1', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -512,7 +512,7 @@ async function handleWorkerMessage(event) {
         );
       }
 
-      const qualityTag = resolvedQuality === 'fast' ? 'BOZZA ($fn <= 16)' : 'QUALITA PIENA';
+      const qualityTag = resolvedQuality === 'fast' ? 'BOZZA' : 'QUALITA PIENA';
       appendLog(
         'success',
         `Compilazione completata [${qualityTag}]: pronti ${out3mf} (${formatBytes(stats.fileSizeBytes)}) e ${outStl} (${formatBytes(stlBlob.size)}) — ${stats.sizeX.toFixed(2)} × ${stats.sizeY.toFixed(2)} × ${stats.sizeZ.toFixed(2)} mm, ${stats.triangleCount.toLocaleString('it-IT')} triangoli.`
@@ -621,7 +621,7 @@ function startCompile(opts = {}) {
   });
   appendLog(
     'info',
-    `Avvio compilazione #${jobId} [${qualityMode === 'fast' ? 'BOZZA $fn<=16' : 'QUALITA PIENA'} · ${compileKey.slice(0, 8)}] (${sanitizeFilename(el.outputName.value)}.3mf)...`
+    `Avvio compilazione #${jobId} [${qualityMode === 'fast' ? 'BOZZA' : 'QUALITA PIENA'} · ${compileKey.slice(0, 8)}] (${sanitizeFilename(el.outputName.value)}.3mf)...`
   );
 
   compileTimer = setTimeout(() => {
@@ -1098,14 +1098,14 @@ function bindEvents() {
     syncPreviewControls();
   });
 
-  // Toggle Anteprima rapida ($fn <= 16)
+  // Toggle Anteprima rapida
   el.btnFastPreview?.addEventListener('click', () => {
     fastPreviewEnabled = !fastPreviewEnabled;
     syncFastPreviewUI();
     appendLog(
       'info',
       fastPreviewEnabled
-        ? 'Modalità Anteprima rapida attiva ($fn <= 16). L\'export .3MF/.STL userà comunque qualità piena.'
+        ? 'Modalità Anteprima rapida attiva. Il download .3MF/.STL userà comunque qualità piena.'
         : 'Modalità Qualità piena ripristinata.'
     );
   });

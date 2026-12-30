@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.11.1] - 2026-12-30
+
+### Changed
+- Rimossa la dicitura tecnica `$fn ≤ 16` dal toggle, dal badge *Bozza* e dai log UI: ora mostrano etichette essenziali e chiare (`Anteprima rapida` / `Bozza`).
+
 ## [0.11.0] - 2026-12-30
 
 ### Added
