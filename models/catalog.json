@@ -113,22 +113,6 @@
       "preview": "previews/vapo_dock_lightweight.png"
     },
     {
-      "id": "vape_dock",
-      "title": "Organizer Vape Dock",
-      "file": "vape_dock.scad",
-      "category": "Organizer",
-      "dimensions": "152 × 96 × 68 mm",
-      "description": "Organizer da scrivania a 3 gradoni senza supporti: 3 sedi snelle, 2 larghe, 6 cartucce, vaschetta frontale e incisione con nuvola + testo VAPE DOCK.",
-      "tags": [
-        "organizer",
-        "scrivania",
-        "testo",
-        "senza-supporti"
-      ],
-      "added": "2026-12-29",
-      "preview": "previews/vape_dock.png"
-    },
-    {
       "id": "01_doppio_tubolare_traliccio",
       "title": "Pezzo A — Doppio Tubolare Traliccio",
       "file": "01_doppio_tubolare_traliccio.scad",
