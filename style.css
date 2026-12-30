@@ -174,6 +174,7 @@ body::-webkit-scrollbar-thumb:hover {
   min-height: 44px;
   min-width: 44px;
   background-color: transparent;
+  box-shadow: inset 0 0 0 10px transparent;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -184,8 +185,9 @@ body::-webkit-scrollbar-thumb:hover {
 .sync-modal-list:hover::-webkit-scrollbar-thumb,
 .modal-panel:hover::-webkit-scrollbar-thumb,
 .gallery-view:hover::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  background-clip: padding-box;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 10px var(--scrollbar-thumb);
+  border: 2px solid transparent;
 }
 
 .scad-editor:hover::-webkit-scrollbar-thumb:hover,
@@ -193,8 +195,8 @@ body::-webkit-scrollbar-thumb:hover {
 .sync-modal-list:hover::-webkit-scrollbar-thumb:hover,
 .modal-panel:hover::-webkit-scrollbar-thumb:hover,
 .gallery-view:hover::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-  background-clip: padding-box;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 10px var(--scrollbar-thumb-hover);
 }
 
 .scad-editor:hover::-webkit-scrollbar-thumb:active,
@@ -202,8 +204,8 @@ body::-webkit-scrollbar-thumb:hover {
 .sync-modal-list:hover::-webkit-scrollbar-thumb:active,
 .modal-panel:hover::-webkit-scrollbar-thumb:active,
 .gallery-view:hover::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-  background-clip: padding-box;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 10px var(--scrollbar-thumb-active);
 }
 
 /* Fallback standard SOLO per Firefox (-moz-appearance non è supportato da Chrome/Edge/Safari) */
@@ -1305,18 +1307,18 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  background-clip: padding-box;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 10px var(--scrollbar-thumb);
 }
 
 .panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-  background-clip: padding-box;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 10px var(--scrollbar-thumb-hover);
 }
 
 .panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-  background-clip: padding-box;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 10px var(--scrollbar-thumb-active);
 }
 
 @supports (-moz-appearance: none) {

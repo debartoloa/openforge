@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.4] - 2026-12-30
+
+### Fixed
+- **Visibilità immediata del thumb scrollbar al solo passaggio del mouse (`style.css`):** usato `box-shadow: inset 0 0 0 10px var(--scrollbar-thumb)` su `::-webkit-scrollbar-thumb` così Chromium ridisegna istantaneamente il cursore stondato al solo `:hover` sul riquadro, senza dover prima cliccare all'interno.
+
 ## [0.15.3] - 2026-12-30
 
 ### Changed
