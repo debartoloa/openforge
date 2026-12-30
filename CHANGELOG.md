@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.14.1] - 2026-12-30
+
+### Changed
+- **Scrollbar personalizzate auto-hide in tinta col tema** (`style.css`): rimosse le barre grigie/bianche native con freccette; nei riquadri scrollabili interni (Editor `.scad`, Console/Log, modali e Galleria) la scrollbar resta invisibile a riposo e riappare sottile e arrotondata in ciano solo al passaggio del mouse nel riquadro (supporto Chromium/Safari + fallback `@supports not selector(::-webkit-scrollbar)` per Firefox).
+
 ## [0.14.0] - 2026-12-30
 
 ### Added

@@ -10,17 +10,17 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.14.0';
-import { createPreview3D } from './preview3d.js?v=0.14.0';
-import { createGalleryController } from './gallery.js?v=0.14.0';
-import { createGitHubSyncController } from './githubSync.js?v=0.14.0';
+} from './threeMF.js?v=0.14.1';
+import { createPreview3D } from './preview3d.js?v=0.14.1';
+import { createGalleryController } from './gallery.js?v=0.14.1';
+import { createGitHubSyncController } from './githubSync.js?v=0.14.1';
 
-export const APP_VERSION = 'v0.14.0';
+export const APP_VERSION = 'v0.14.1';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.14.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.14.1 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -378,7 +378,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.14.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.14.1', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
