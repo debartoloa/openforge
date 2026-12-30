@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.14.2] - 2026-12-30
+
+### Fixed
+- Risolta la mancata visibilità delle scrollbar auto-hide su Chrome/Edge 121+: sostituito `@supports not selector(::-webkit-scrollbar)` (che valutava `true` per falso negativo in Chromium disattivando `::-webkit-scrollbar*`) con `@supports (-moz-appearance: none)` dedicato solo a Firefox e pilotato il colore del thumb via custom property CSS `--sb-thumb` su `.panel:hover` / `:hover` / `:focus`.
+
 ## [0.14.1] - 2026-12-30
 
 ### Changed
