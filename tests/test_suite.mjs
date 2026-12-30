@@ -13,10 +13,11 @@ import {
   applyFastPreviewResolution,
 } from '../threeMF.js';
 import { filterCatalogModels, extractCategories } from '../gallery.js';
+import { encodeUtf8Base64, decodeBase64Utf8, upsertCatalogEntry, formatGitHubError } from '../githubSync.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.11.1';
+const EXPECTED_VERSION = 'v0.12.0';
 
 let passed = 0;
 let failed = 0;
@@ -89,7 +90,7 @@ function makeBinaryStl(tris) {
 }
 
 // 1. Controllo sintassi JS
-for (const file of ['app.js', 'worker.js', 'threeMF.js', 'preview3d.js', 'gallery.js', 'sw.js']) {
+for (const file of ['app.js', 'worker.js', 'threeMF.js', 'preview3d.js', 'gallery.js', 'githubSync.js', 'sw.js']) {
   test(`Sintassi valida: ${file}`, () => {
     execFileSync(process.execPath, ['--check', path.join(ROOT, file)], { stdio: 'pipe' });
   });
@@ -105,6 +106,7 @@ test('Presenza file principali PWA', () => {
     'threeMF.js',
     'preview3d.js',
     'gallery.js',
+    'githubSync.js',
     'models/catalog.json',
     'manifest.json',
     'sw.js',
@@ -235,8 +237,9 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.11.1'), 'preview3d.js mancante nel precache SW');
-  assert.ok(swJs.includes('./gallery.js?v=0.11.1'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.12.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.12.0'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./githubSync.js?v=0.12.0'), 'githubSync.js mancante nel precache SW');
   assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
   assert.ok(swJs.includes('./models/previews/vape_dock.png'), 'Anteprima PNG mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
@@ -355,6 +358,24 @@ test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD v
   assert.equal(filterCatalogModels(catalog.models, { category: 'Organizer' }).length, 1);
   assert.equal(filterCatalogModels(catalog.models, { query: 'vape' }).length, 1);
   assert.equal(filterCatalogModels(catalog.models, { query: 'traliccio' }).length, 2);
+});
+
+test('githubSync.js: Base64 UTF-8, upsertCatalogEntry e diagnostica errori HTTP', () => {
+  const sample = '// Pezzo novità: 152 × 96 × 68 mm — è ok\ncube(10);';
+  assert.equal(decodeBase64Utf8(encodeUtf8Base64(sample)), sample);
+
+  const base = { version: '1.0', models: [{ id: 'a', file: 'a.scad', title: 'A' }] };
+  const added = upsertCatalogEntry(base, { id: 'b', file: 'b.scad', title: 'B' });
+  assert.equal(added.models.length, 2);
+  assert.equal(added.models[0].id, 'b');
+
+  const updated = upsertCatalogEntry(added, { id: 'a', file: 'a.scad', title: 'A v2' });
+  assert.equal(updated.models.length, 2);
+  assert.equal(updated.models.find((m) => m.id === 'a').title, 'A v2');
+
+  assert.match(formatGitHubError(401), /401/);
+  assert.match(formatGitHubError(403), /Contents: Read and write/);
+  assert.match(formatGitHubError(404), /404/);
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);

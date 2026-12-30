@@ -378,6 +378,7 @@ export function createGalleryController({ onSelectModel, onLog, isEngineReady })
   return {
     open: openModal,
     close: closeModal,
+    reloadCatalog: () => loadCatalog(true),
     refreshControls: () => {
       if (catalogLoaded && dom.modal && !dom.modal.hidden) {
         renderGrid();

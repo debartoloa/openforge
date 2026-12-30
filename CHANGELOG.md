@@ -2,6 +2,13 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.12.0] - 2026-12-30
+
+### Added
+- Pulsante **Salva su GitHub** con icona nel Hero Command Banner e modale dedicata (`githubSync.js`) per caricare direttamente dal browser il file `models/<id>.scad`, l'anteprima 3D PNG dal viewport WebGL (`preview3d.captureSnapshotBase64()`) e aggiornare automaticamente `models/catalog.json` tramite GitHub REST API.
+- Gestione credenziali GitHub (Owner, Repository, Branch, Personal Access Token) salvate solo in locale (`localStorage`) con opzione mostra/nascondi token, checkbox di salvataggio e pulsante **Rimuovi token**.
+- `preserveDrawingBuffer: true` in `preview3d.js` per consentire la cattura istantanea dell'anteprima 3D.
+
 ## [0.11.1] - 2026-12-30
 
 ### Changed

@@ -174,6 +174,7 @@ export function createPreview3D(containerEl, callbacks = {}) {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
+        preserveDrawingBuffer: true,
         powerPreference: 'high-performance',
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -439,12 +440,43 @@ export function createPreview3D(containerEl, callbacks = {}) {
     if (renderer) renderer.dispose();
   }
 
+  function captureSnapshotBase64(targetW = 480, targetH = 300) {
+    if (!renderer || !scene || !camera || !meshObject) return null;
+    try {
+      renderer.render(scene, camera);
+      const src = renderer.domElement;
+      const off = document.createElement('canvas');
+      off.width = targetW;
+      off.height = targetH;
+      const ctx = off.getContext('2d');
+      if (!ctx) return null;
+
+      // Ritaglio proporzionale "cover"
+      const srcRatio = src.width / Math.max(1, src.height);
+      const dstRatio = targetW / targetH;
+      let sx = 0, sy = 0, sw = src.width, sh = src.height;
+      if (srcRatio > dstRatio) {
+        sw = src.height * dstRatio;
+        sx = (src.width - sw) / 2;
+      } else {
+        sh = src.width / dstRatio;
+        sy = (src.height - sh) / 2;
+      }
+      ctx.drawImage(src, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      const dataUrl = off.toDataURL('image/png');
+      return dataUrl.replace(/^data:image\/png;base64,/, '');
+    } catch {
+      return null;
+    }
+  }
+
   return {
     updateMesh,
     resetView,
     setGridVisible,
     setWireframe,
     clear,
+    captureSnapshotBase64,
     dispose,
   };
 }
