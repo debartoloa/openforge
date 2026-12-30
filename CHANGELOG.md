@@ -2,6 +2,14 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.7] - 2026-12-30
+
+### Fixed
+- **Rilevamento aggiornamenti PWA più robusto (`app.js`):**
+  - Aumentato timeout di `queryWorkerVersion` a 3 s e rimossa la soppressione silenziosa se il worker in `waiting` non risponde in tempo.
+  - Aggiunto controllo anche sulla versione del `controller` attivo (nel caso il SW sia già passato a una versione più nuova rispetto alla pagina aperta).
+  - Aggiunto controllo automatico periodico ogni 60 s a scheda visibile e controllo manuale immediato cliccando sul badge versione in alto.
+
 ## [0.15.6] - 2026-12-30
 
 ### Fixed

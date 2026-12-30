@@ -10,23 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.15.6';
-import { createPreview3D } from './preview3d.js?v=0.15.6';
-import { createGalleryController } from './gallery.js?v=0.15.6';
-import { createGitHubSyncController } from './githubSync.js?v=0.15.6';
+} from './threeMF.js?v=0.15.7';
+import { createPreview3D } from './preview3d.js?v=0.15.7';
+import { createGalleryController } from './gallery.js?v=0.15.7';
+import { createGitHubSyncController } from './githubSync.js?v=0.15.7';
 import {
   findMatches,
   replaceAllMatches,
   getLineColFromIndex,
   getRangeForLine,
-} from './editorTools.js?v=0.15.6';
+} from './editorTools.js?v=0.15.7';
 
-export const APP_VERSION = 'v0.15.6';
+export const APP_VERSION = 'v0.15.7';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.6 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.7 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -427,7 +427,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.15.6', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.15.7', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -791,7 +791,7 @@ function queryWorkerVersion(sw) {
     const channel = new MessageChannel();
     const timer = setTimeout(() => {
       resolve(null);
-    }, 1200);
+    }, 3000);
 
     channel.port1.onmessage = (event) => {
       clearTimeout(timer);
@@ -879,23 +879,26 @@ function registerServiceWorker() {
   const evaluateWaitingWorker = async (waitingWorker) => {
     if (!waitingWorker || !navigator.serviceWorker.controller) return;
     if (waitingWorker === lastCheckedWaiting) return;
-    lastCheckedWaiting = waitingWorker;
 
     const swVersion = await queryWorkerVersion(waitingWorker);
 
     // Se la pagina è già alla stessa versione (caricata via network-first), nessun falso positivo:
     // attiva silenziosamente il nuovo SW senza mostrare il toast e senza ricaricare la pagina.
     if (swVersion === APP_VERSION) {
+      lastCheckedWaiting = waitingWorker;
       appendLog('info', `Service Worker ${swVersion} allineato alla pagina corrente.`);
       waitingWorker.postMessage({ type: 'SKIP_WAITING' });
       return;
     }
 
-    if (!swVersion) {
-      return;
-    }
-
-    appendLog('info', `Nuova versione di OpenForge pronta (${swVersion}, in uso ${APP_VERSION}).`);
+    // Anche se swVersion è null (timeout risveglio SW), non sopprimere mai un vero waitingWorker
+    lastCheckedWaiting = waitingWorker;
+    appendLog(
+      'info',
+      swVersion
+        ? `Nuova versione di OpenForge pronta (${swVersion}, in uso ${APP_VERSION}).`
+        : `Nuova versione di OpenForge pronta (in uso ${APP_VERSION}).`
+    );
     showUpdateToast(waitingWorker, swVersion, () => {
       userRequestedReload = true;
     });
@@ -910,12 +913,31 @@ function registerServiceWorker() {
     });
   };
 
-  const checkForUpdates = async (registration) => {
+  const checkForUpdates = async (registration, manual = false) => {
     setUpdateCheckBusy(true);
     try {
       await registration.update();
       if (registration.waiting && navigator.serviceWorker.controller) {
         await evaluateWaitingWorker(registration.waiting);
+        return;
+      }
+      // Caso in cui il controller è già passato a una versione più nuova (es. in un'altra tab)
+      if (navigator.serviceWorker.controller) {
+        const activeVer = await queryWorkerVersion(navigator.serviceWorker.controller);
+        if (activeVer && activeVer !== APP_VERSION) {
+          appendLog('info', `Nuova versione attiva nel Service Worker (${activeVer}, pagina su ${APP_VERSION}).`);
+          showUpdateToast(
+            { postMessage: () => window.location.reload() },
+            activeVer,
+            () => {
+              userRequestedReload = true;
+            }
+          );
+          return;
+        }
+      }
+      if (manual) {
+        appendLog('info', `OpenForge ${APP_VERSION} è già aggiornato all'ultima versione disponibile.`);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -942,13 +964,23 @@ function registerServiceWorker() {
         watchInstallingWorker(registration.installing);
       });
 
-      // Controllo immediato all'avvio e ogni volta che la scheda torna in primo piano
+      // Controllo immediato all'avvio, al rientro nella scheda, ogni 60s e al click sul badge versione
       checkForUpdates(registration);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           checkForUpdates(registration);
         }
       });
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          checkForUpdates(registration);
+        }
+      }, 60000);
+      if (el.versionBadge) {
+        el.versionBadge.title = 'Clicca per controllare subito eventuali aggiornamenti';
+        el.versionBadge.style.cursor = 'pointer';
+        el.versionBadge.addEventListener('click', () => checkForUpdates(registration, true));
+      }
     })
     .catch((err) => {
       console.warn('SW registration failed:', err);
