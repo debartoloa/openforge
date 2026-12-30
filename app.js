@@ -10,17 +10,17 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.13.0';
-import { createPreview3D } from './preview3d.js?v=0.13.0';
-import { createGalleryController } from './gallery.js?v=0.13.0';
-import { createGitHubSyncController } from './githubSync.js?v=0.13.0';
+} from './threeMF.js?v=0.14.0';
+import { createPreview3D } from './preview3d.js?v=0.14.0';
+import { createGalleryController } from './gallery.js?v=0.14.0';
+import { createGitHubSyncController } from './githubSync.js?v=0.14.0';
 
-export const APP_VERSION = 'v0.13.0';
+export const APP_VERSION = 'v0.14.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.13.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.14.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -87,6 +87,9 @@ let previewGridVisible = true;
 let previewWireframe = false;
 let previewFullscreen = false;
 let gallery = null;
+let githubSync = null;
+let activeGalleryModel = null;
+let localEditSaveTimer = null;
 
 // Riferimenti DOM
 const el = {
@@ -375,7 +378,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.13.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.14.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -592,6 +595,9 @@ function triggerDownload(blob, filename) {
  */
 function startCompile(opts = {}) {
   const code = el.editor.value;
+  if (activeGalleryModel && code.trim().length > 0) {
+    gallery?.markLocalEdit(activeGalleryModel, code);
+  }
   if (!code || code.trim().length === 0) {
     appendLog('error', 'Compilazione annullata: il codice .scad è vuoto.');
     transitionTo(AppState.ERROR, {
@@ -698,6 +704,7 @@ async function loadScadFile(file) {
   if (!file) return;
   try {
     const content = await file.text();
+    activeGalleryModel = null;
     el.editor.value = content;
     loadedFileBaseName = sanitizeFilename(file.name, 'Untitled');
     filenameManuallyEdited = false;
@@ -961,6 +968,14 @@ function bindEvents() {
     syncAutoFilename();
     persistEditorState();
     invalidateCompiledIfChanged();
+    if (activeGalleryModel) {
+      if (localEditSaveTimer) clearTimeout(localEditSaveTimer);
+      localEditSaveTimer = setTimeout(() => {
+        if (activeGalleryModel) {
+          gallery?.markLocalEdit(activeGalleryModel, el.editor.value);
+        }
+      }, 450);
+    }
   });
 
   // Supporto tasto Tab dentro la textarea
@@ -1040,6 +1055,7 @@ function bindEvents() {
       return;
     }
 
+    activeGalleryModel = null;
     loadedFileBaseName = null;
     filenameManuallyEdited = false;
     el.editor.value = clipboardText;
@@ -1065,6 +1081,7 @@ function bindEvents() {
   });
 
   el.btnClear.addEventListener('click', () => {
+    activeGalleryModel = null;
     loadedFileBaseName = null;
     filenameManuallyEdited = false;
     el.editor.value = '';
@@ -1232,7 +1249,9 @@ function bootstrap() {
   gallery = createGalleryController({
     onLog: appendLog,
     isEngineReady: () => engineReady,
+    onOpenGitHubCreds: () => githubSync?.open(),
     onSelectModel: ({ model, code, autoCompile }) => {
+      activeGalleryModel = model;
       loadedFileBaseName = sanitizeFilename(model.file, 'Untitled');
       filenameManuallyEdited = false;
       el.editor.value = code;
@@ -1261,7 +1280,7 @@ function bootstrap() {
     },
   });
 
-  createGitHubSyncController({
+  githubSync = createGitHubSyncController({
     getScadCode: () => el.editor.value,
     getModelMeta: () => {
       const dimsText = el.metricDims?.textContent || '';
@@ -1275,8 +1294,13 @@ function bootstrap() {
     },
     capturePreviewBase64: (w, h) => (preview3d && previewHasMesh ? preview3d.captureSnapshotBase64(w, h) : null),
     onLog: appendLog,
-    onSaved: () => {
-      gallery?.reloadCatalog();
+    onSaved: (payload) => {
+      if (payload?.entry) {
+        activeGalleryModel = payload.entry;
+        gallery?.markSyncedFromSave(payload);
+      } else {
+        gallery?.reloadCatalog();
+      }
     },
   });
 

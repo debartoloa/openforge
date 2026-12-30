@@ -2,6 +2,18 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.14.0] - 2026-12-30
+
+### Added
+- **Pulsante cestino di eliminazione su ogni card della Galleria** (`btn-card-delete`) con modale di conferma esplicita (`#delete-modal`): rimuove il modello dalla copia locale IndexedDB e, se il token GitHub è configurato, elimina `models/<file>.scad`, l'anteprima PNG e aggiorna `models/catalog.json` sul repository.
+- **Allineamento bidirezionale GitHub ↔ Locale (`Allinea GitHub`)** con archivio locale **IndexedDB** (`localStore.js`):
+  - Scarica automaticamente i modelli nuovi presenti su GitHub ma mai scaricati in locale.
+  - Mostra la modale di conferma per singolo modello (`#sync-modal`) quando un modello su GitHub è più recente della copia locale oppure quando un modello modificato in locale andrebbe a sovrascrivere la versione su GitHub (con scelta per singolo elemento anche in caso di conflitto).
+- Tracciamento automatico delle modifiche locali ai modelli aperti dalla Galleria con badge ambra `Mod. locale`.
+
+### Changed
+- **Griglia Galleria compatta a 4 colonne** su desktop (`> 1120px`), 3 su laptop (`820–1120px`), 2 su tablet (`540–820px`) e 1 su mobile, con card, tipografia e azioni più snelle (`Apri` | `Compila` | icona cestino).
+
 ## [0.13.0] - 2026-12-30
 
 ### Added

@@ -9,7 +9,7 @@
  * in locale via localStorage, mai salvate nel repository.
  */
 
-import { sanitizeFilename } from './threeMF.js?v=0.12.0';
+import { sanitizeFilename } from './threeMF.js?v=0.14.0';
 
 const STORAGE_KEY_GH = 'openforge_github_creds_v1';
 const DEFAULT_CONFIG = Object.freeze({
@@ -71,6 +71,22 @@ export function upsertCatalogEntry(catalog, entry) {
 }
 
 /**
+ * Rimuove una voce modello da catalog.json per id o nome file.
+ * Funzione pura, testabile in Node CLI.
+ * @param {{ version?: string, models?: Array<object> }} catalog
+ * @param {string} idOrFile
+ * @returns {{ version: string, models: Array<object> }}
+ */
+export function removeCatalogEntry(catalog, idOrFile) {
+  const version = (catalog && catalog.version) || '1.0';
+  const existing = Array.isArray(catalog?.models) ? catalog.models : [];
+  return {
+    version,
+    models: existing.filter((m) => m.id !== idOrFile && m.file !== idOrFile),
+  };
+}
+
+/**
  * Converte uno status HTTP GitHub API in un messaggio diagnostico leggibile in italiano.
  * @param {number} status
  * @param {string} [apiMessage]
@@ -99,7 +115,7 @@ export function formatGitHubError(status, apiMessage = '') {
 /**
  * Legge le credenziali GitHub salvate in localStorage (se presenti).
  */
-function loadSavedConfig() {
+export function loadSavedConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_GH);
     if (!raw) return { ...DEFAULT_CONFIG, token: '', remember: true };
@@ -152,14 +168,14 @@ function clearSavedConfig() {
  */
 async function githubGetFile(cfg, repoPath) {
   const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath}?ref=${encodeURIComponent(cfg.branch)}`;
-  const res = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${cfg.token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-    cache: 'no-store',
-  });
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (cfg.token) {
+    headers.Authorization = `Bearer ${cfg.token}`;
+  }
+  const res = await fetch(url, { headers, cache: 'no-store' });
 
   if (res.status === 404) {
     return null;
@@ -170,6 +186,167 @@ async function githubGetFile(cfg, repoPath) {
     throw new Error(formatGitHubError(res.status, body.message));
   }
   return body;
+}
+
+/**
+ * Elimina un file esistente su GitHub tramite Contents API.
+ */
+async function githubDeleteFile(cfg, repoPath, existingSha, commitMessage) {
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${repoPath}`;
+  const res = await fetch(url, {
+    method: 'DELETE',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    body: JSON.stringify({
+      message: commitMessage,
+      sha: existingSha,
+      branch: cfg.branch,
+    }),
+  });
+
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(formatGitHubError(res.status, body.message));
+  }
+  return body;
+}
+
+/**
+ * Legge dal repository remoto catalog.json e la mappa file -> SHA in models/.
+ * Funziona anche senza token sui repository pubblici.
+ */
+export async function fetchRemoteSyncSnapshot(cfg = loadSavedConfig()) {
+  const catalogFile = await githubGetFile(cfg, 'models/catalog.json');
+  const catalog =
+    catalogFile && catalogFile.content
+      ? JSON.parse(decodeBase64Utf8(catalogFile.content))
+      : { version: '1.0', models: [] };
+
+  const dirEntries = await githubGetFile(cfg, 'models');
+  const remoteShaMap = {};
+  if (Array.isArray(dirEntries)) {
+    for (const item of dirEntries) {
+      if (item && item.type === 'file' && item.name && item.sha) {
+        remoteShaMap[item.name] = item.sha;
+      }
+    }
+  }
+
+  return {
+    catalog,
+    catalogSha: catalogFile?.sha || null,
+    remoteShaMap,
+  };
+}
+
+/**
+ * Scarica il testo .scad e il relativo SHA direttamente da GitHub.
+ */
+export async function fetchRemoteScadFile(cfg, filename) {
+  const fileObj = await githubGetFile(cfg, `models/${filename}`);
+  if (!fileObj || !fileObj.content) {
+    throw new Error(`File models/${filename} non trovato sul repository remoto.`);
+  }
+  return {
+    code: decodeBase64Utf8(fileObj.content),
+    sha: fileObj.sha,
+  };
+}
+
+/**
+ * Carica o sovrascrive un modello locale su GitHub (incluso catalog.json).
+ */
+export async function pushLocalModelToGitHub(cfg, record) {
+  if (!cfg || !cfg.token) {
+    throw new Error('Token GitHub mancante. Configura le credenziali in "Salva su GitHub".');
+  }
+
+  const scadRepoPath = `models/${record.file}`;
+  const existingScad = await githubGetFile(cfg, scadRepoPath);
+  const putRes = await githubPutFile(
+    cfg,
+    scadRepoPath,
+    encodeUtf8Base64(record.code),
+    `${existingScad ? 'chore' : 'feat'}: sync ${record.file} via OpenForge`,
+    existingScad?.sha || null
+  );
+
+  const catalogFile = await githubGetFile(cfg, 'models/catalog.json');
+  const catalogData =
+    catalogFile && catalogFile.content
+      ? JSON.parse(decodeBase64Utf8(catalogFile.content))
+      : { version: '1.0', models: [] };
+
+  const entry = {
+    id: record.id,
+    title: record.title || record.id,
+    file: record.file,
+    category: record.category || 'Altro',
+    dimensions: record.dimensions || '—',
+    description: record.description || '',
+    tags: Array.isArray(record.tags) ? record.tags : [],
+    added: record.added || new Date().toISOString().split('T')[0],
+  };
+  if (record.preview) {
+    entry.preview = record.preview;
+  }
+
+  const updatedCatalog = upsertCatalogEntry(catalogData, entry);
+  await githubPutFile(
+    cfg,
+    'models/catalog.json',
+    encodeUtf8Base64(`${JSON.stringify(updatedCatalog, null, 2)}\n`),
+    `chore: sync catalog entry for ${record.id} via OpenForge`,
+    catalogFile?.sha || null
+  );
+
+  return {
+    newSha: putRes?.content?.sha || null,
+    entry,
+  };
+}
+
+/**
+ * Elimina un modello dal repository GitHub (.scad, preview PNG se presente e voce in catalog.json).
+ */
+export async function deleteModelFromGitHub(cfg, model, onStep = () => {}) {
+  if (!cfg || !cfg.token) {
+    throw new Error('Token GitHub mancante. Inserisci il Personal Access Token in "Salva su GitHub" per eliminare dal repository.');
+  }
+
+  const scadPath = `models/${model.file}`;
+  onStep(`Eliminazione ${scadPath}...`);
+  const existingScad = await githubGetFile(cfg, scadPath);
+  if (existingScad && existingScad.sha) {
+    await githubDeleteFile(cfg, scadPath, existingScad.sha, `chore: delete ${model.file} via OpenForge`);
+  }
+
+  if (model.preview) {
+    const previewPath = `models/${model.preview}`;
+    onStep(`Eliminazione ${previewPath}...`);
+    const existingPreview = await githubGetFile(cfg, previewPath);
+    if (existingPreview && existingPreview.sha) {
+      await githubDeleteFile(cfg, previewPath, existingPreview.sha, `chore: delete preview for ${model.id} via OpenForge`);
+    }
+  }
+
+  onStep('Aggiornamento models/catalog.json...');
+  const catalogFile = await githubGetFile(cfg, 'models/catalog.json');
+  if (catalogFile && catalogFile.content) {
+    const catalogData = JSON.parse(decodeBase64Utf8(catalogFile.content));
+    const updated = removeCatalogEntry(catalogData, model.id);
+    await githubPutFile(
+      cfg,
+      'models/catalog.json',
+      encodeUtf8Base64(`${JSON.stringify(updated, null, 2)}\n`),
+      `chore: remove ${model.id} from gallery catalog via OpenForge`,
+      catalogFile.sha
+    );
+  }
 }
 
 /**
@@ -461,7 +638,14 @@ export function createGitHubSyncController({
       syncCredsUI(false);
 
       if (typeof onSaved === 'function') {
-        onSaved({ slug, title, file: scadFilename });
+        onSaved({
+          slug,
+          title,
+          file: scadFilename,
+          entry: newEntry,
+          code,
+          remoteSha: scadRes?.content?.sha || null,
+        });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

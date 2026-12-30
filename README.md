@@ -2,7 +2,7 @@
 
 Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) che converte codice OpenSCAD (`.scad`) in file **`.3mf`** e **`.stl`** pronti per la stampa 3D, **100% lato client** senza server e senza override nascosti dei parametri.
 
-**Versione corrente:** `v0.13.0` (pre-release)
+**Versione corrente:** `v0.14.0` (pre-release)
 
 ## Funzionalità principali
 
@@ -13,7 +13,7 @@ Progressive Web App **zero-build-step** (Vanilla HTML5, CSS3, ES6+ JavaScript) c
 - **Doppia esportazione `.3mf` e `.stl` senza ricompilare:** una singola compilazione a qualità piena genera la mesh STL e impacchetta il `.3mf` via **JSZip** (`threeMF.js`); puoi scaricare entrambi i formati con lo stesso nome file impostato in UI.
 - **Anteprima 3D interattiva (Three.js + OrbitControls):** viewport Z-up con piano `Z = 0`, assi X/Y/Z, inquadramento automatico, illuminazione CAD dark sci-fi, linee spigoli e controlli rapidi **Centra**, **Griglia** e **Wireframe** — riutilizza la mesh già parsata senza ricompilare.
 - **Salvataggio diretto su GitHub (`Salva su GitHub`):** carica il `.scad` in `models/`, cattura e carica l'anteprima 3D PNG dal viewport WebGL (`models/previews/`) e aggiorna automaticamente `models/catalog.json` tramite GitHub REST API, con salvataggio opzionale delle credenziali (Personal Access Token + owner/repo/branch) in `localStorage`.
-- **Galleria Modelli SCAD integrata (`models/`):** catalogo versionato sul repository (`models/catalog.json` + file `.scad`) accessibile dal pulsante **Galleria** nell'header, con ricerca testuale, filtri per categoria, **Carica** e **Carica e Compila** in un clic (disponibile anche offline tramite precache SW).
+- **Galleria Modelli SCAD compatta (4 colonne), eliminazione e allineamento GitHub (`models/`):** catalogo versionato sul repository (`models/catalog.json` + file `.scad`) con griglia compatta a 4 card per riga su desktop, ricerca testuale, filtri per categoria, pulsanti **Apri**, **Compila** ed **Elimina** (icona cestino con conferma), mirror locale in **IndexedDB** (`localStore.js`) e pulsante **Allinea GitHub** (download automatico dei nuovi modelli da GitHub, conferma esplicita per singolo modello prima di sovrascrivere copie locali o aggiornare/sovrascrivere file su GitHub).
 - **Feedback asincrono & Log trasparente:** FSM esplicita con stati di attesa, spinner, pulsanti disabilitati durante il lavoro, banner di errore persistente con causa specifica (incluso numero di riga se presente) e console `stdout`/`stderr`.
 - **Riepilogo mesh:** dimensioni `X × Y × Z` in mm, numero di triangoli/vertici, peso dei file `.3mf` / `.stl` e tempo di compilazione.
 - **Drag & Drop & file `.scad`:** caricamento diretto, tasto `Tab` nell'editor, esempio precaricato e pulsante `Pulisci`.
@@ -29,8 +29,9 @@ openforge/
 ├── worker.js               # Module Web Worker per openscad-wasm@0.0.4
 ├── threeMF.js              # Parser STL e generatore archivio .3mf (JSZip)
 ├── preview3d.js            # Anteprima 3D interattiva (Three.js + OrbitControls)
-├── gallery.js              # Modale Galleria Modelli SCAD (ricerca, categorie, caricamento)
-├── githubSync.js           # Salvataggio modelli .scad + preview + catalog.json su GitHub API
+├── gallery.js              # Galleria Modelli SCAD (4 col, eliminazione, allineamento GitHub)
+├── githubSync.js           # Salvataggio, eliminazione e sync modelli via GitHub REST API
+├── localStore.js           # Mirror locale IndexedDB e pianificazione sync bidirezionale
 ├── manifest.json           # Web App Manifest (percorsi relativi)
 ├── sw.js                   # Service Worker Network-First
 ├── start.bat / start.sh    # Script di avvio server locale cross-platform
