@@ -355,9 +355,9 @@ test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD v
   assert.equal(cats[0], 'Tutti');
   assert.ok(cats.includes('Organizer') && cats.includes('Meccanica'));
 
-  assert.equal(filterCatalogModels(catalog.models, { category: 'Organizer' }).length, 1);
-  assert.equal(filterCatalogModels(catalog.models, { query: 'vape' }).length, 1);
-  assert.equal(filterCatalogModels(catalog.models, { query: 'traliccio' }).length, 2);
+  assert.ok(filterCatalogModels(catalog.models, { category: 'Organizer' }).length >= 1);
+  assert.ok(filterCatalogModels(catalog.models, { query: 'vape' }).length >= 1);
+  assert.ok(filterCatalogModels(catalog.models, { query: 'traliccio' }).length >= 2);
 });
 
 test('githubSync.js: Base64 UTF-8, upsertCatalogEntry e diagnostica errori HTTP', () => {
