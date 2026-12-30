@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.2] - 2026-12-30
+
+### Changed
+- **Scrollbar sempre visibile in modalità Full Screen dell'Editor** (`style.css`): quando l'editor OpenSCAD è espanso a tutto schermo (`.panel-editor.is-fullscreen`), la barra di scorrimento resta sempre visibile in tinta ciano (mantenendo invece l'auto-hide nella vista normale).
+
 ## [0.15.1] - 2026-12-30
 
 ### Fixed

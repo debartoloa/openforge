@@ -1299,6 +1299,32 @@ body::-webkit-scrollbar-thumb:hover {
   line-height: 1.6;
 }
 
+/* In modalità full screen la scrollbar dell'editor resta sempre visibile in tinta */
+.panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-track {
+  background-color: rgba(15, 23, 42, 0.28);
+}
+
+.panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+.panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+.panel-editor.is-fullscreen .scad-editor::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+  background-clip: padding-box;
+}
+
+@supports (-moz-appearance: none) {
+  .panel-editor.is-fullscreen .scad-editor {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
 .panel-editor.is-fullscreen .btn-notepad-compile {
   display: inline-flex;
 }

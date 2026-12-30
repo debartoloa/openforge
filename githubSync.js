@@ -9,7 +9,7 @@
  * in locale via localStorage, mai salvate nel repository.
  */
 
-import { sanitizeFilename } from './threeMF.js?v=0.15.1';
+import { sanitizeFilename } from './threeMF.js?v=0.15.2';
 
 const STORAGE_KEY_GH = 'openforge_github_creds_v1';
 const DEFAULT_CONFIG = Object.freeze({
