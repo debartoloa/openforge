@@ -2,6 +2,103 @@
   "version": "1.0",
   "models": [
     {
+      "id": "arduino_uno",
+      "title": "Arduino Uno",
+      "file": "arduino_uno.scad",
+      "category": "Elettronica",
+      "dimensions": "75.1 × 53.8 × 12.6 mm",
+      "description": "Modello parametrico 3D Arduino Uno importato da Board2CAD.",
+      "tags": [
+        "elettronica",
+        "arduino",
+        "mcu",
+        "board2cad"
+      ],
+      "added": "2026-11-23",
+      "preview": "previews/arduino_uno.png"
+    },
+    {
+      "id": "esp32_wroom",
+      "title": "ESP32 Wroom",
+      "file": "esp32_wroom.scad",
+      "category": "Elettronica",
+      "dimensions": "62 × 27.5 × 13.4 mm",
+      "description": "Modello parametrico 3D ESP32 Custom Module importato da Board2CAD.",
+      "tags": [
+        "elettronica",
+        "esp32",
+        "wroom",
+        "board2cad"
+      ],
+      "added": "2026-12-08",
+      "preview": "previews/esp32_wroom.png"
+    },
+    {
+      "id": "freenove_esp32_s3_2_8",
+      "title": "Freenove ESP32-S3 Display 2.8\" IPS (FNK0104B)",
+      "file": "freenove_esp32_s3_2_8.scad",
+      "category": "Elettronica",
+      "dimensions": "86 × 50 × 11.2 mm",
+      "description": "Modello 3D parametrico 100% manifold della scheda Freenove ESP32-S3 Display 2.8\" IPS (FNK0104B) con display ILI9341V, touch FT6336G, USB-C, MicroSD e connettori JST. Importato da Board2CAD.",
+      "tags": [
+        "elettronica",
+        "esp32-s3",
+        "freenove",
+        "display",
+        "board2cad"
+      ],
+      "added": "2026-11-23",
+      "preview": "previews/freenove_esp32_s3_2_8.png"
+    },
+    {
+      "id": "attrezzo_capelli_topsy_piccolo",
+      "title": "Attrezzo capelli TOPSY piccolo",
+      "file": "attrezzo_capelli_topsy_piccolo.scad",
+      "category": "Accessori",
+      "dimensions": "27.3 × 144 × 2.8 mm",
+      "description": "Attrezzo per capelli tipo Topsy formato piccolo, importato da Board2CAD.",
+      "tags": [
+        "accessori",
+        "capelli",
+        "topsy",
+        "board2cad"
+      ],
+      "added": "2026-12-29",
+      "preview": "previews/attrezzo_capelli_topsy_piccolo.png"
+    },
+    {
+      "id": "attrezzo_capelli_topsy_grande",
+      "title": "Attrezzo capelli TOPSY grande",
+      "file": "attrezzo_capelli_topsy_grande.scad",
+      "category": "Accessori",
+      "dimensions": "45.5 × 195 × 3.4 mm",
+      "description": "Attrezzo per capelli tipo Topsy formato grande (195 mm, sezione arrotondata), importato da Board2CAD (nuovo-modello-3d).",
+      "tags": [
+        "accessori",
+        "capelli",
+        "topsy",
+        "board2cad"
+      ],
+      "added": "2026-12-29",
+      "preview": "previews/attrezzo_capelli_topsy_grande.png"
+    },
+    {
+      "id": "vapo_dock_lightweight",
+      "title": "Organizer Vape Dock (Lightweight)",
+      "file": "vapo_dock_lightweight.scad",
+      "category": "Organizer",
+      "dimensions": "152 × 93 × 52 mm",
+      "description": "Versione veloce/alleggerita dell'organizer da scrivania Vape Dock con torretta ribassata e camere interne cave dal basso senza supporti. Importato da Board2CAD.",
+      "tags": [
+        "organizer",
+        "scrivania",
+        "lightweight",
+        "board2cad"
+      ],
+      "added": "2026-12-29",
+      "preview": "previews/vapo_dock_lightweight.png"
+    },
+    {
       "id": "vape_dock",
       "title": "Organizer Vape Dock",
       "file": "vape_dock.scad",
