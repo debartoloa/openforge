@@ -17,7 +17,7 @@ import { encodeUtf8Base64, decodeBase64Utf8, upsertCatalogEntry, formatGitHubErr
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.12.0';
+const EXPECTED_VERSION = 'v0.12.1';
 
 let passed = 0;
 let failed = 0;
@@ -237,9 +237,9 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.12.0'), 'preview3d.js mancante nel precache SW');
-  assert.ok(swJs.includes('./gallery.js?v=0.12.0'), 'gallery.js mancante nel precache SW');
-  assert.ok(swJs.includes('./githubSync.js?v=0.12.0'), 'githubSync.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.12.1'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.12.1'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./githubSync.js?v=0.12.1'), 'githubSync.js mancante nel precache SW');
   assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
   assert.ok(swJs.includes('./models/previews/vape_dock.png'), 'Anteprima PNG mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');

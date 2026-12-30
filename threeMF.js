@@ -535,7 +535,7 @@ export function computeCompileKey(code, fontSignature = 'liberation-2.1.5', qual
 
 export function build3mfXml(meshData, options = {}) {
   const title = escapeXml(options.title || 'model');
-  const appName = escapeXml(options.appName || 'OpenForge v0.12.0');
+  const appName = escapeXml(options.appName || 'OpenForge v0.12.1');
   const creationDate = new Date().toISOString().split('T')[0];
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8"?>

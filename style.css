@@ -247,8 +247,38 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(360px, 100%);
+  width: min(440px, 100%);
   flex-shrink: 0;
+}
+
+.hero-action-dock {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.btn-compile-square {
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 124px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.btn-compile-square svg {
+  width: 28px;
+  height: 28px;
+}
+
+.hero-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .hero-filename .filename-input {
@@ -357,13 +387,25 @@ textarea {
 /* Pulsante Salva su GitHub e Modale GitHub */
 .btn-github-save {
   width: 100%;
-  border-color: rgba(56, 189, 248, 0.34);
-  background: rgba(15, 23, 42, 0.9);
+  min-height: 38px;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(14, 165, 233, 0.16) 100%);
+  color: #ecfdf5;
+  box-shadow:
+    0 6px 18px -8px rgba(16, 185, 129, 0.48),
+    inset 0 1px 0 rgba(167, 243, 208, 0.16);
+}
+
+.btn-github-save svg {
+  color: #34d399;
 }
 
 .btn-github-save:hover:not(:disabled) {
-  border-color: var(--accent-cyan-bright);
-  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(52, 211, 153, 0.85);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(14, 165, 233, 0.26) 100%);
+  box-shadow:
+    0 10px 24px -8px rgba(16, 185, 129, 0.62),
+    inset 0 1px 0 rgba(167, 243, 208, 0.25);
 }
 
 .modal-backdrop {

@@ -4,18 +4,18 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const SW_VERSION = 'v0.12.0';
+const SW_VERSION = 'v0.12.1';
 const CACHE_NAME = `openforge-${SW_VERSION}`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.12.0',
-  './app.js?v=0.12.0',
-  './threeMF.js?v=0.12.0',
-  './preview3d.js?v=0.12.0',
-  './gallery.js?v=0.12.0',
-  './githubSync.js?v=0.12.0',
-  './worker.js?v=0.12.0',
+  './style.css?v=0.12.1',
+  './app.js?v=0.12.1',
+  './threeMF.js?v=0.12.1',
+  './preview3d.js?v=0.12.1',
+  './gallery.js?v=0.12.1',
+  './githubSync.js?v=0.12.1',
+  './worker.js?v=0.12.1',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

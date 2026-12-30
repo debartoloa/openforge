@@ -2,6 +2,12 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.12.1] - 2026-12-30
+
+### Changed
+- Layout comandi Hero ristrutturato: **Compila** è ora un pulsante quadrato dominante a sinistra del blocco azioni, affiancato a destra da **Anteprima rapida**, **Scarica .3MF / .STL** e **Salva su GitHub**.
+- Migliorato l'impatto visivo di **Salva su GitHub** con gradiente smeraldo/ciano, bordo luminoso e icona evidenziata.
+
 ## [0.12.0] - 2026-12-30
 
 ### Added
