@@ -2,20 +2,6 @@
   "version": "1.0",
   "models": [
     {
-      "id": "starfinder",
-      "title": "STARFINDER",
-      "file": "starfinder.scad",
-      "category": "Organizer",
-      "dimensions": "91.00 × 62.00 × 107.00 mm",
-      "description": "Modello OpenSCAD (STARFINDER.scad) salvato da OpenForge.",
-      "tags": [
-        "organizer",
-        "openforge"
-      ],
-      "added": "2026-12-30",
-      "preview": "previews/starfinder.png"
-    },
-    {
       "id": "vape_dock",
       "title": "Organizer Vape Dock",
       "file": "vape_dock.scad",
