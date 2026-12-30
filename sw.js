@@ -4,20 +4,22 @@
  * Ad ogni rilascio incrementa CACHE_NAME per attivare il toast di aggiornamento automatico.
  */
 
-const SW_VERSION = 'v0.15.0';
+const SW_VERSION = 'v0.15.1';
 const CACHE_NAME = `openforge-${SW_VERSION}`;
+// Solo asset statici core dell'app: i modelli della Galleria (models/*) sono dinamici
+// (aggiunti/eliminati via GitHub API) e vengono cachati a runtime dal fetch handler e da IndexedDB.
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=0.15.0',
-  './app.js?v=0.15.0',
-  './threeMF.js?v=0.15.0',
-  './preview3d.js?v=0.15.0',
-  './gallery.js?v=0.15.0',
-  './githubSync.js?v=0.15.0',
-  './localStore.js?v=0.15.0',
-  './editorTools.js?v=0.15.0',
-  './worker.js?v=0.15.0',
+  './style.css?v=0.15.1',
+  './app.js?v=0.15.1',
+  './threeMF.js?v=0.15.1',
+  './preview3d.js?v=0.15.1',
+  './gallery.js?v=0.15.1',
+  './githubSync.js?v=0.15.1',
+  './localStore.js?v=0.15.1',
+  './editorTools.js?v=0.15.1',
+  './worker.js?v=0.15.1',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -28,28 +30,6 @@ const PRECACHE_ASSETS = [
   './assets/fonts/LiberationSans-BoldItalic.ttf',
   './assets/fonts/LiberationMono-Regular.ttf',
   './models/catalog.json',
-  './models/arduino_uno.scad',
-  './models/esp32_wroom.scad',
-  './models/freenove_esp32_s3_2_8.scad',
-  './models/attrezzo_capelli_topsy_piccolo.scad',
-  './models/attrezzo_capelli_topsy_grande.scad',
-  './models/vapo_dock_lightweight.scad',
-  './models/vape_dock.scad',
-  './models/01_doppio_tubolare_traliccio.scad',
-  './models/02_manicotto_giunto_linea.scad',
-  './models/03_giunto_terminale_clip.scad',
-  './models/cubo_smussato_test.scad',
-  './models/previews/arduino_uno.png',
-  './models/previews/esp32_wroom.png',
-  './models/previews/freenove_esp32_s3_2_8.png',
-  './models/previews/attrezzo_capelli_topsy_piccolo.png',
-  './models/previews/attrezzo_capelli_topsy_grande.png',
-  './models/previews/vapo_dock_lightweight.png',
-  './models/previews/vape_dock.png',
-  './models/previews/01_doppio_tubolare_traliccio.png',
-  './models/previews/02_manicotto_giunto_linea.png',
-  './models/previews/03_giunto_terminale_clip.png',
-  './models/previews/cubo_smussato_test.png',
 ];
 
 self.addEventListener('install', (event) => {

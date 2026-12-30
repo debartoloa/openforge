@@ -10,23 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.15.0';
-import { createPreview3D } from './preview3d.js?v=0.15.0';
-import { createGalleryController } from './gallery.js?v=0.15.0';
-import { createGitHubSyncController } from './githubSync.js?v=0.15.0';
+} from './threeMF.js?v=0.15.1';
+import { createPreview3D } from './preview3d.js?v=0.15.1';
+import { createGalleryController } from './gallery.js?v=0.15.1';
+import { createGitHubSyncController } from './githubSync.js?v=0.15.1';
 import {
   findMatches,
   replaceAllMatches,
   getLineColFromIndex,
   getRangeForLine,
-} from './editorTools.js?v=0.15.0';
+} from './editorTools.js?v=0.15.1';
 
-export const APP_VERSION = 'v0.15.0';
+export const APP_VERSION = 'v0.15.1';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.1 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -128,6 +128,7 @@ const el = {
   btnEditorExpand: document.getElementById('btn-editor-expand'),
   iconEditorExpand: document.getElementById('icon-editor-expand'),
   iconEditorCollapse: document.getElementById('icon-editor-collapse'),
+  labelEditorExpand: document.getElementById('label-editor-expand'),
 
   editorNotepadBar: document.getElementById('editor-notepad-bar'),
   editorFindInput: document.getElementById('editor-find-input'),
@@ -426,7 +427,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.15.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.15.1', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -1144,6 +1145,7 @@ function bindEvents() {
     if (el.editorFsBackdrop) el.editorFsBackdrop.hidden = !editorFullscreen;
     if (el.iconEditorExpand) el.iconEditorExpand.hidden = editorFullscreen;
     if (el.iconEditorCollapse) el.iconEditorCollapse.hidden = !editorFullscreen;
+    if (el.labelEditorExpand) el.labelEditorExpand.textContent = editorFullscreen ? 'Riduci' : 'Espandi';
     if (el.btnEditorExpand) {
       el.btnEditorExpand.setAttribute('aria-pressed', String(editorFullscreen));
       el.btnEditorExpand.setAttribute(

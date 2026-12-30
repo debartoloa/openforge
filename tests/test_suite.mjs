@@ -30,7 +30,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.15.0';
+const EXPECTED_VERSION = 'v0.15.1';
 
 let passed = 0;
 let failed = 0;
@@ -252,14 +252,21 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.15.0'), 'preview3d.js mancante nel precache SW');
-  assert.ok(swJs.includes('./gallery.js?v=0.15.0'), 'gallery.js mancante nel precache SW');
-  assert.ok(swJs.includes('./githubSync.js?v=0.15.0'), 'githubSync.js mancante nel precache SW');
-  assert.ok(swJs.includes('./localStore.js?v=0.15.0'), 'localStore.js mancante nel precache SW');
-  assert.ok(swJs.includes('./editorTools.js?v=0.15.0'), 'editorTools.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.15.1'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.15.1'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./githubSync.js?v=0.15.1'), 'githubSync.js mancante nel precache SW');
+  assert.ok(swJs.includes('./localStore.js?v=0.15.1'), 'localStore.js mancante nel precache SW');
+  assert.ok(swJs.includes('./editorTools.js?v=0.15.1'), 'editorTools.js mancante nel precache SW');
   assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
-  assert.ok(swJs.includes('./models/previews/vape_dock.png'), 'Anteprima PNG mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
+  // Verifica che ogni asset in PRECACHE_ASSETS esista realmente su disco (evita 404 in cache.addAll)
+  const precacheMatch = swJs.match(/PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\]/);
+  assert.ok(precacheMatch, 'PRECACHE_ASSETS non trovato in sw.js');
+  for (const m of precacheMatch[1].matchAll(/'([^']+)'/g)) {
+    const clean = m[1].split('?')[0];
+    if (clean === './') continue;
+    assert.ok(fs.existsSync(path.join(ROOT, clean)), `Asset precache SW inesistente su disco: ${clean}`);
+  }
   assert.ok(appJs.includes("updateViaCache: 'none'"), 'app.js deve usare updateViaCache: none');
   assert.ok(appJs.includes('queryWorkerVersion'), 'app.js deve verificare la versione del SW in attesa');
   assert.ok(appJs.includes('userRequestedReload'), 'app.js deve ricaricare solo su conferma utente');
@@ -373,7 +380,7 @@ test('Galleria models/catalog.json: file esistenti, ID univoci e sintassi SCAD v
   assert.ok(cats.includes('Organizer') && cats.includes('Meccanica'));
 
   assert.ok(filterCatalogModels(catalog.models, { category: 'Organizer' }).length >= 1);
-  assert.ok(filterCatalogModels(catalog.models, { query: 'vape' }).length >= 1);
+  assert.ok(filterCatalogModels(catalog.models, { query: 'dock' }).length >= 1);
   assert.ok(filterCatalogModels(catalog.models, { query: 'traliccio' }).length >= 2);
 });
 

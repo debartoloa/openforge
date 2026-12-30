@@ -2,6 +2,12 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.1] - 2026-12-30
+
+### Fixed
+- **Blocco aggiornamento Service Worker dopo eliminazione modelli Galleria (`sw.js`):** rimossi i singoli file dinamici `models/*.scad` e `models/previews/*.png` da `PRECACHE_ASSETS` (che causavano un 404 atomico in `cache.addAll()` quando un modello veniva eliminato dal repo, impedendo l'installazione delle nuove versioni PWA). Aggiunta verifica automatica in `tests/test_suite.mjs` su tutti gli asset in `PRECACHE_ASSETS`.
+- Reso più evidente il pulsante **Espandi / Riduci** dell'Editor OpenSCAD con bordo/icona ciano ed etichetta testuale esplicita.
+
 ## [0.15.0] - 2026-12-30
 
 ### Added
