@@ -88,7 +88,7 @@ clip_gioco_z = 0.25; // Gioco verticale sotto il coperchio
 
 /* [Cornice 3 Lati + Micro-denti Coperchio Torretta (tarati per PLA)] */
 cop_clip_larg  = 10.0; // Altezza aletta elastica lungo Z
-cop_clip_spess = 1.1;  // Spessore uniforme cornice e alette
+cop_clip_spess = 1.2;  // Multiplo esatto di 0.4 mm (3 perimetri pieni)
 cop_clip_lung  = 8.5;  // Profondità a filo di cornice e alette
 cop_clip_dente = 0.6;  // Sporgenza micro-dente smussato a 45°
 cop_clip_gioco = 0.2;  // Gioco tra esterno torretta e interno cornice
