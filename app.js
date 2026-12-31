@@ -10,23 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.15.8';
-import { createPreview3D } from './preview3d.js?v=0.15.8';
-import { createGalleryController } from './gallery.js?v=0.15.8';
-import { createGitHubSyncController } from './githubSync.js?v=0.15.8';
+} from './threeMF.js?v=0.16.0';
+import { createPreview3D } from './preview3d.js?v=0.16.0';
+import { createGalleryController } from './gallery.js?v=0.16.0';
+import { createGitHubSyncController } from './githubSync.js?v=0.16.0';
 import {
   findMatches,
   replaceAllMatches,
   getLineColFromIndex,
   getRangeForLine,
-} from './editorTools.js?v=0.15.8';
+} from './editorTools.js?v=0.16.0';
 
-export const APP_VERSION = 'v0.15.8';
+export const APP_VERSION = 'v0.16.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.8 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.16.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -201,6 +201,8 @@ const el = {
   btnPreviewReset: document.getElementById('btn-preview-reset'),
   btnPreviewGrid: document.getElementById('btn-preview-grid'),
   btnPreviewWireframe: document.getElementById('btn-preview-wireframe'),
+  previewGridScale: document.getElementById('preview-grid-scale'),
+  previewGridScaleText: document.getElementById('preview-grid-scale-text'),
 };
 
 /**
@@ -232,6 +234,9 @@ function syncPreviewControls() {
   if (el.btnPreviewGrid) {
     el.btnPreviewGrid.classList.toggle('active', previewGridVisible);
     el.btnPreviewGrid.setAttribute('aria-pressed', String(previewGridVisible));
+  }
+  if (el.previewGridScale) {
+    el.previewGridScale.classList.toggle('is-hidden', !previewGridVisible);
   }
 }
 
@@ -428,7 +433,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.15.8', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.16.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -1622,6 +1627,14 @@ function bootstrap() {
     preview3d = createPreview3D(el.previewHost, {
       onLog: appendLog,
       onError: (msg) => setPreviewOverlay('error', 'Errore anteprima WebGL', msg),
+      onGridChange: ({ sizeMm, stepMm }) => {
+        if (el.previewGridScaleText) {
+          el.previewGridScaleText.textContent = `1 quad. = ${stepMm} mm`;
+        }
+        if (el.previewGridScale) {
+          el.previewGridScale.title = `Ogni quadratino della griglia misura ${stepMm} mm (piano ${sizeMm} × ${sizeMm} mm)`;
+        }
+      },
     });
     syncPreviewControls();
     setPreviewOverlay(

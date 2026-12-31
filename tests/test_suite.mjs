@@ -21,6 +21,7 @@ import {
   formatGitHubError,
 } from '../githubSync.js';
 import { computeSyncPlan, hashScadCode } from '../localStore.js';
+import { computeGridSpec } from '../preview3d.js';
 import {
   findMatches,
   replaceAllMatches,
@@ -30,7 +31,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_VERSION = 'v0.15.8';
+const EXPECTED_VERSION = 'v0.16.0';
 
 let passed = 0;
 let failed = 0;
@@ -252,11 +253,11 @@ test('Service Worker e ciclo vita aggiornamenti PWA', () => {
   assert.ok(swJs.includes('SKIP_WAITING'), 'sw.js deve gestire SKIP_WAITING');
   assert.ok(swJs.includes('GET_VERSION'), 'sw.js deve esporre GET_VERSION per evitare falsi positivi');
   assert.ok(swJs.includes("cache: 'no-store'"), 'sw.js deve usare no-store per HTML');
-  assert.ok(swJs.includes('./preview3d.js?v=0.15.8'), 'preview3d.js mancante nel precache SW');
-  assert.ok(swJs.includes('./gallery.js?v=0.15.8'), 'gallery.js mancante nel precache SW');
-  assert.ok(swJs.includes('./githubSync.js?v=0.15.8'), 'githubSync.js mancante nel precache SW');
-  assert.ok(swJs.includes('./localStore.js?v=0.15.8'), 'localStore.js mancante nel precache SW');
-  assert.ok(swJs.includes('./editorTools.js?v=0.15.8'), 'editorTools.js mancante nel precache SW');
+  assert.ok(swJs.includes('./preview3d.js?v=0.16.0'), 'preview3d.js mancante nel precache SW');
+  assert.ok(swJs.includes('./gallery.js?v=0.16.0'), 'gallery.js mancante nel precache SW');
+  assert.ok(swJs.includes('./githubSync.js?v=0.16.0'), 'githubSync.js mancante nel precache SW');
+  assert.ok(swJs.includes('./localStore.js?v=0.16.0'), 'localStore.js mancante nel precache SW');
+  assert.ok(swJs.includes('./editorTools.js?v=0.16.0'), 'editorTools.js mancante nel precache SW');
   assert.ok(swJs.includes('./models/catalog.json'), 'catalog.json mancante nel precache SW');
   assert.ok(swJs.includes('./assets/fonts/LiberationSans-Bold.ttf'), 'Font LiberationSans-Bold.ttf mancante nel precache SW');
   // Verifica che ogni asset in PRECACHE_ASSETS esista realmente su disco (evita 404 in cache.addAll)
@@ -454,6 +455,25 @@ test('editorTools.js: Trova, Sostituisci tutto, Riga/Colonna e Vai a riga', () =
 
   const r2 = getRangeForLine(sample, 2);
   assert.equal(sample.slice(r2.start, r2.end), 'Cube(20);');
+});
+
+test('preview3d.js: computeGridSpec sceglie sempre passi tondi e divisioni pari', () => {
+  const g1 = computeGridSpec(60);
+  assert.equal(g1.stepMm, 5);
+  assert.equal(g1.sizeMm % (g1.stepMm * 2), 0);
+  assert.equal(g1.divisions * g1.stepMm, g1.sizeMm);
+
+  const g2 = computeGridSpec(180);
+  assert.equal(g2.stepMm, 10);
+  assert.equal(g2.sizeMm % (g2.stepMm * 2), 0);
+
+  const g3 = computeGridSpec(300);
+  assert.equal(g3.stepMm, 20);
+  assert.equal(g3.sizeMm % (g3.stepMm * 2), 0);
+
+  const g4 = computeGridSpec(600);
+  assert.equal(g4.stepMm, 50);
+  assert.equal(g4.sizeMm % (g4.stepMm * 2), 0);
 });
 
 console.log(`\nTotale: ${passed} passati, ${failed} falliti.`);

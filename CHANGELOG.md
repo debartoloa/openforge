@@ -2,6 +2,12 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.16.0] - 2026-12-31
+
+### Added
+- **Indicatore dinamico della scala griglia nel viewport 3D** (`preview3d.js`, `index.html`, `style.css`, `app.js`): accanto a `X Y Z↑ | Piano Z=0` compare `□ 1 quad. = X mm` con tooltip sulla misura complessiva del piano.
+- Funzione pura `computeGridSpec()` con passi sempre tondi (`5`, `10`, `20`, `50 mm`) e divisioni pari simmetriche, coperta da test unitario in `tests/test_suite.mjs`.
+
 ## [0.15.8] - 2026-12-31
 
 ### Added

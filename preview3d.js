@@ -4,9 +4,29 @@
  * Caricamento lazy: eventuali errori di rete o WebGL non bloccano l'esportazione .3mf/.stl.
  */
 
+/**
+ * Calcola una griglia con passo "tondo" (5, 10, 20 o 50 mm) e numero pari di divisioni.
+ * Funzione pura esportata e testabile in Node CLI.
+ * @param {number} [spanMm=60]
+ * @returns {{ sizeMm: number, divisions: number, stepMm: number }}
+ */
+export function computeGridSpec(spanMm = 60) {
+  const safeSpan = Math.max(40, Number.isFinite(spanMm) ? spanMm : 60);
+  let stepMm = 5;
+  if (safeSpan > 480) stepMm = 50;
+  else if (safeSpan > 240) stepMm = 20;
+  else if (safeSpan > 120) stepMm = 10;
+
+  const pairSize = stepMm * 2;
+  const sizeMm = Math.max(40, Math.ceil(safeSpan / pairSize) * pairSize);
+  const divisions = Math.round(sizeMm / stepMm);
+  return { sizeMm, divisions, stepMm };
+}
+
 export function createPreview3D(containerEl, callbacks = {}) {
   const onLog = typeof callbacks.onLog === 'function' ? callbacks.onLog : () => {};
   const onError = typeof callbacks.onError === 'function' ? callbacks.onError : () => {};
+  const onGridChange = typeof callbacks.onGridChange === 'function' ? callbacks.onGridChange : () => {};
 
   let THREE = null;
   let OrbitControlsClass = null;
@@ -61,8 +81,8 @@ export function createPreview3D(containerEl, callbacks = {}) {
       });
     }
 
-    const size = Math.max(40, Math.ceil(spanMm / 10) * 10);
-    const divisions = Math.max(8, Math.min(40, Math.round(size / 5)));
+    const { sizeMm: size, divisions, stepMm } = computeGridSpec(spanMm);
+    onGridChange({ sizeMm: size, divisions, stepMm });
 
     helpersGroup = new THREE.Group();
     helpersGroup.name = 'spatial_helpers';
