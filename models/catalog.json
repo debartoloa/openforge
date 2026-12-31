@@ -173,21 +173,6 @@
       ],
       "added": "2026-12-25",
       "preview": "previews/03_giunto_terminale_clip.png"
-    },
-    {
-      "id": "cubo_smussato_test",
-      "title": "Cubo Smussato Test",
-      "file": "cubo_smussato_test.scad",
-      "category": "Test",
-      "dimensions": "20 × 20 × 15 mm",
-      "description": "Piccolo cubo smussato realizzato con hull() di sfere: ideale per verificare rapidamente compilazione WASM, orientamento Z-up ed export .3MF/.STL.",
-      "tags": [
-        "test",
-        "calibrazione",
-        "rapido"
-      ],
-      "added": "2026-12-25",
-      "preview": "previews/cubo_smussato_test.png"
     }
   ]
 }
