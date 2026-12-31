@@ -10,23 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.15.7';
-import { createPreview3D } from './preview3d.js?v=0.15.7';
-import { createGalleryController } from './gallery.js?v=0.15.7';
-import { createGitHubSyncController } from './githubSync.js?v=0.15.7';
+} from './threeMF.js?v=0.15.8';
+import { createPreview3D } from './preview3d.js?v=0.15.8';
+import { createGalleryController } from './gallery.js?v=0.15.8';
+import { createGitHubSyncController } from './githubSync.js?v=0.15.8';
 import {
   findMatches,
   replaceAllMatches,
   getLineColFromIndex,
   getRangeForLine,
-} from './editorTools.js?v=0.15.7';
+} from './editorTools.js?v=0.15.8';
 
-export const APP_VERSION = 'v0.15.7';
+export const APP_VERSION = 'v0.15.8';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.7 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.15.8 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -123,6 +123,7 @@ const el = {
   fileInput: document.getElementById('file-input'),
   btnLoadFile: document.getElementById('btn-load-file'),
   btnClearPaste: document.getElementById('btn-clear-paste'),
+  btnCopyScad: document.getElementById('btn-copy-scad'),
   btnClear: document.getElementById('btn-clear'),
   btnEditorFindToggle: document.getElementById('btn-editor-find-toggle'),
   btnEditorExpand: document.getElementById('btn-editor-expand'),
@@ -427,7 +428,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.15.7', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.15.8', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -1295,14 +1296,32 @@ function bindEvents() {
     el.btnEditorWrap.setAttribute('aria-pressed', String(editorWordWrap));
   });
 
-  el.btnEditorCopy?.addEventListener('click', async () => {
+  const copyEditorCode = async (triggerBtn) => {
+    const code = el.editor.value;
+    if (!code || code.length === 0) {
+      appendLog('info', 'Editor vuoto: nessun codice da copiare.');
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(el.editor.value);
+      await navigator.clipboard.writeText(code);
       appendLog('success', 'Codice OpenSCAD copiato negli appunti.');
+      const label = triggerBtn?.querySelector('span');
+      if (label) {
+        if (!label.dataset.origText) label.dataset.origText = label.textContent;
+        label.textContent = 'Copiato!';
+        triggerBtn.disabled = true;
+        setTimeout(() => {
+          label.textContent = label.dataset.origText;
+          triggerBtn.disabled = false;
+        }, 1400);
+      }
     } catch {
       appendLog('stderr', 'Impossibile accedere agli appunti del browser.');
     }
-  });
+  };
+
+  el.btnCopyScad?.addEventListener('click', () => copyEditorCode(el.btnCopyScad));
+  el.btnEditorCopy?.addEventListener('click', () => copyEditorCode(el.btnEditorCopy));
 
   el.btnEditorCompileFs?.addEventListener('click', () => {
     setEditorFullscreen(false);

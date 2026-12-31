@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.15.8] - 2026-12-31
+
+### Added
+- Aggiunto pulsante **Copia** (`#btn-copy-scad`) nella toolbar principale dell'Editor OpenSCAD (tra *Pulisci & Incolla* e *Pulisci*), con feedback temporaneo *"Copiato!"*, gestione editor vuoto e funzione condivisa con il pulsante *Copia* della barra Notepad.
+
 ## [0.15.7] - 2026-12-30
 
 ### Fixed
