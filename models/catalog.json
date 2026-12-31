@@ -2,6 +2,20 @@
   "version": "1.0",
   "models": [
     {
+      "id": "porta_cellulare_per_deambulatore",
+      "title": "PORTA CELLULARE PER DEAMBULATORE",
+      "file": "porta_cellulare_per_deambulatore.scad",
+      "category": "Organizer",
+      "dimensions": "160.80 × 140.00 × 36.40 mm",
+      "description": "Modello OpenSCAD (PORTA_CELLULARE_PER_DEAMBULATORE.scad) salvato da OpenForge.",
+      "tags": [
+        "organizer",
+        "openforge"
+      ],
+      "added": "2026-12-31",
+      "preview": "previews/porta_cellulare_per_deambulatore.png"
+    },
+    {
       "id": "starfinder",
       "title": "STARFINDER",
       "file": "starfinder.scad",
