@@ -4,23 +4,52 @@
  * Caricamento lazy: eventuali errori di rete o WebGL non bloccano l'esportazione .3mf/.stl.
  */
 
+export const GRID_STEPS_MM = Object.freeze([1, 2, 5, 10, 20, 50]);
+const MAX_GRID_DIVISIONS = 200;
+
 /**
- * Calcola una griglia con passo "tondo" (5, 10, 20 o 50 mm) e numero pari di divisioni.
+ * Calcola una griglia con passo "tondo" (1, 2, 5, 10, 20 o 50 mm) e numero pari di divisioni.
+ * Supporta un passo manuale opzionale (`overrideStepMm`) con limite di sicurezza sulle divisioni.
  * Funzione pura esportata e testabile in Node CLI.
  * @param {number} [spanMm=60]
- * @returns {{ sizeMm: number, divisions: number, stepMm: number }}
+ * @param {number|null} [overrideStepMm=null]
+ * @returns {{ sizeMm: number, divisions: number, stepMm: number, canDenser: boolean, canCoarser: boolean }}
  */
-export function computeGridSpec(spanMm = 60) {
+export function computeGridSpec(spanMm = 60, overrideStepMm = null) {
   const safeSpan = Math.max(40, Number.isFinite(spanMm) ? spanMm : 60);
+
   let stepMm = 5;
   if (safeSpan > 480) stepMm = 50;
   else if (safeSpan > 240) stepMm = 20;
   else if (safeSpan > 120) stepMm = 10;
 
+  if (overrideStepMm !== null && GRID_STEPS_MM.includes(overrideStepMm)) {
+    stepMm = overrideStepMm;
+  }
+
+  // Garantisce che il numero di divisioni non superi MAX_GRID_DIVISIONS per mantenere WebGL fluido
+  const allowedSteps = GRID_STEPS_MM.filter((s) => {
+    const pair = s * 2;
+    const sz = Math.max(40, Math.ceil(safeSpan / pair) * pair);
+    return Math.round(sz / s) <= MAX_GRID_DIVISIONS;
+  });
+  const effectiveSteps = allowedSteps.length > 0 ? allowedSteps : [GRID_STEPS_MM[GRID_STEPS_MM.length - 1]];
+  if (!effectiveSteps.includes(stepMm)) {
+    stepMm = effectiveSteps[0];
+  }
+
   const pairSize = stepMm * 2;
   const sizeMm = Math.max(40, Math.ceil(safeSpan / pairSize) * pairSize);
   const divisions = Math.round(sizeMm / stepMm);
-  return { sizeMm, divisions, stepMm };
+  const idx = effectiveSteps.indexOf(stepMm);
+
+  return {
+    sizeMm,
+    divisions,
+    stepMm,
+    canDenser: idx > 0,
+    canCoarser: idx < effectiveSteps.length - 1,
+  };
 }
 
 export function createPreview3D(containerEl, callbacks = {}) {
@@ -44,6 +73,9 @@ export function createPreview3D(containerEl, callbacks = {}) {
   let helpersGroup = null;
 
   let currentBounds = null;
+  let lastSpanMm = 60;
+  let customGridStepMm = null;
+  let lastGridSpec = computeGridSpec(60);
   let gridVisible = true;
   let wireframeEnabled = false;
   let initPromise = null;
@@ -67,7 +99,8 @@ export function createPreview3D(containerEl, callbacks = {}) {
   /**
    * Costruisce i riferimenti spaziali sul piano Z = 0 (griglia + assi X/Y/Z).
    */
-  function rebuildHelpers(spanMm = 60) {
+  function rebuildHelpers(spanMm = lastSpanMm) {
+    lastSpanMm = Math.max(40, Number.isFinite(spanMm) ? spanMm : 60);
     if (!scene || !THREE) return;
 
     if (helpersGroup) {
@@ -81,8 +114,10 @@ export function createPreview3D(containerEl, callbacks = {}) {
       });
     }
 
-    const { sizeMm: size, divisions, stepMm } = computeGridSpec(spanMm);
-    onGridChange({ sizeMm: size, divisions, stepMm });
+    const spec = computeGridSpec(lastSpanMm, customGridStepMm);
+    lastGridSpec = spec;
+    const { sizeMm: size, divisions } = spec;
+    onGridChange(spec);
 
     helpersGroup = new THREE.Group();
     helpersGroup.name = 'spatial_helpers';
@@ -424,6 +459,22 @@ export function createPreview3D(containerEl, callbacks = {}) {
     }
   }
 
+  /**
+   * Infittisce (direction < 0, passo più piccolo) o de-infittisce (direction > 0, passo più grande) la griglia.
+   * @param {number} direction -1 = più fitta, +1 = meno fitta
+   */
+  function stepGridDensity(direction) {
+    const currentStep = lastGridSpec ? lastGridSpec.stepMm : computeGridSpec(lastSpanMm).stepMm;
+    const currentIdx = GRID_STEPS_MM.indexOf(currentStep);
+    if (currentIdx === -1) return;
+    const nextIdx = Math.max(0, Math.min(GRID_STEPS_MM.length - 1, currentIdx + (direction < 0 ? -1 : 1)));
+    const nextStep = GRID_STEPS_MM[nextIdx];
+    const candidate = computeGridSpec(lastSpanMm, nextStep);
+    if (candidate.stepMm === currentStep) return;
+    customGridStepMm = candidate.stepMm;
+    rebuildHelpers(lastSpanMm);
+  }
+
   function setWireframe(enabled) {
     wireframeEnabled = Boolean(enabled);
     if (meshObject && meshObject.material) {
@@ -494,6 +545,7 @@ export function createPreview3D(containerEl, callbacks = {}) {
     updateMesh,
     resetView,
     setGridVisible,
+    stepGridDensity,
     setWireframe,
     clear,
     captureSnapshotBase64,

@@ -2034,6 +2034,49 @@ body::-webkit-scrollbar-thumb:hover {
   color: #38bdf8;
 }
 
+/* Controlli densità griglia (+ / -) visibili nella legenda solo in modalità full screen */
+.grid-density-controls {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.panel-preview.is-fullscreen .grid-density-controls {
+  display: inline-flex;
+}
+
+.grid-density-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(14, 165, 233, 0.14);
+  color: var(--accent-cyan-bright);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.grid-density-btn:hover:not(:disabled) {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: var(--accent-cyan-bright);
+  color: #f8fafc;
+}
+
+.grid-density-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .axis-tag {
   letter-spacing: 0.02em;
 }

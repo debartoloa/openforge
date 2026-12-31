@@ -10,23 +10,23 @@ import {
   validateScadClipboard,
   computeCompileKey,
   applyFastPreviewResolution,
-} from './threeMF.js?v=0.16.0';
-import { createPreview3D } from './preview3d.js?v=0.16.0';
-import { createGalleryController } from './gallery.js?v=0.16.0';
-import { createGitHubSyncController } from './githubSync.js?v=0.16.0';
+} from './threeMF.js?v=0.17.0';
+import { createPreview3D } from './preview3d.js?v=0.17.0';
+import { createGalleryController } from './gallery.js?v=0.17.0';
+import { createGitHubSyncController } from './githubSync.js?v=0.17.0';
 import {
   findMatches,
   replaceAllMatches,
   getLineColFromIndex,
   getRangeForLine,
-} from './editorTools.js?v=0.16.0';
+} from './editorTools.js?v=0.17.0';
 
-export const APP_VERSION = 'v0.16.0';
+export const APP_VERSION = 'v0.17.0';
 const COMPILE_TIMEOUT_MS = 90000;
 const STORAGE_KEY_CODE = 'openforge_last_scad';
 const STORAGE_KEY_FILENAME = 'openforge_last_filename';
 
-const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.16.0 (20 x 20 x 15 mm)
+const EXAMPLE_SCAD = `// cubo_smussato_test.scad — Esempio OpenForge v0.17.0 (20 x 20 x 15 mm)
 // Tutto ciò che vedi qui viene compilato esattamente così, senza override nascosti.
 
 larghezza = 20;
@@ -203,6 +203,8 @@ const el = {
   btnPreviewWireframe: document.getElementById('btn-preview-wireframe'),
   previewGridScale: document.getElementById('preview-grid-scale'),
   previewGridScaleText: document.getElementById('preview-grid-scale-text'),
+  btnGridDenser: document.getElementById('btn-grid-denser'),
+  btnGridCoarser: document.getElementById('btn-grid-coarser'),
 };
 
 /**
@@ -433,7 +435,7 @@ function initWorker() {
   appendLog('info', 'Avvio Web Worker e caricamento openscad-wasm@0.0.4...');
 
   try {
-    worker = new Worker('./worker.js?v=0.16.0', { type: 'module' });
+    worker = new Worker('./worker.js?v=0.17.0', { type: 'module' });
   } catch (err) {
     appendLog('error', `Creazione Web Worker fallita: ${err.message}`);
     transitionTo(AppState.ERROR, {
@@ -1470,6 +1472,24 @@ function bindEvents() {
     syncPreviewControls();
   });
 
+  el.btnGridDenser?.addEventListener('click', () => {
+    if (!previewGridVisible) {
+      previewGridVisible = true;
+      preview3d?.setGridVisible(true);
+      syncPreviewControls();
+    }
+    preview3d?.stepGridDensity(-1);
+  });
+
+  el.btnGridCoarser?.addEventListener('click', () => {
+    if (!previewGridVisible) {
+      previewGridVisible = true;
+      preview3d?.setGridVisible(true);
+      syncPreviewControls();
+    }
+    preview3d?.stepGridDensity(1);
+  });
+
   el.btnPreviewWireframe?.addEventListener('click', () => {
     if (!previewHasMesh) return;
     previewWireframe = !previewWireframe;
@@ -1627,13 +1647,15 @@ function bootstrap() {
     preview3d = createPreview3D(el.previewHost, {
       onLog: appendLog,
       onError: (msg) => setPreviewOverlay('error', 'Errore anteprima WebGL', msg),
-      onGridChange: ({ sizeMm, stepMm }) => {
+      onGridChange: ({ sizeMm, stepMm, canDenser, canCoarser }) => {
         if (el.previewGridScaleText) {
           el.previewGridScaleText.textContent = `1 quad. = ${stepMm} mm`;
         }
         if (el.previewGridScale) {
           el.previewGridScale.title = `Ogni quadratino della griglia misura ${stepMm} mm (piano ${sizeMm} × ${sizeMm} mm)`;
         }
+        if (el.btnGridDenser) el.btnGridDenser.disabled = !canDenser;
+        if (el.btnGridCoarser) el.btnGridCoarser.disabled = !canCoarser;
       },
     });
     syncPreviewControls();

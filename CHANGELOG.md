@@ -2,6 +2,11 @@
 
 Tutti i cambiamenti rilevanti di **OpenForge** sono documentati in questo file secondo il formato *Keep a Changelog* e Semantic Versioning.
 
+## [0.17.0] - 2026-12-31
+
+### Added
+- **Controlli densità griglia (`+` / `−`) in modalità full screen dell'Anteprima 3D** (`preview3d.js`, `index.html`, `style.css`, `app.js`): accanto alla legenda `□ 1 quad. = X mm` compaiono i pulsanti per infittire (`+`, fino a `1 mm`) o de-infittire (`−`, fino a `50 mm`) la griglia in tempo reale, con limite automatico anti-lag (`≤ 200` divisioni) e aggiornamento immediato della legenda.
+
 ## [0.16.0] - 2026-12-31
 
 ### Added
